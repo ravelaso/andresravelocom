@@ -9,6 +9,6 @@ if (!import.meta.env.DEV) {
 ---
 
 <Layout title="Photo Admin">
-  <NavBar client:only="react" />
+  <NavBar client:only="react" transition:persist />
   <AdminApp client:only="react" />
 </Layout>

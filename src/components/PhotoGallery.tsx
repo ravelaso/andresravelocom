@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { flushSync } from 'react-dom';
 import { useGallery, type GalleryImage } from '@/lib/useGallery';
 import type { ApiResponseData } from '@/lib/useGallery';
 import PhotoFilter from './PhotoFilter';
@@ -9,6 +10,23 @@ import PhotoModal from './PhotoModal';
 interface PhotoGalleryProps {
   initialData: ApiResponseData;
 }
+
+const preload = (url: string) =>
+  new Promise<void>((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve();
+    img.onerror = () => resolve();
+    img.src = url;
+  });
+
+const runTransition = (update: () => void) => {
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!('startViewTransition' in document) || reduceMotion) {
+    update();
+    return;
+  }
+  document.startViewTransition(() => flushSync(update));
+};
 
 const PhotoGallery: React.FC<PhotoGalleryProps> = ({ initialData }) => {
   const {
@@ -28,6 +46,7 @@ const PhotoGallery: React.FC<PhotoGalleryProps> = ({ initialData }) => {
 
   const [modalImages, setModalImages] = useState<GalleryImage[] | null>(null);
   const [modalIndex, setModalIndex] = useState(0);
+  const [originId, setOriginId] = useState<string | null>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -45,43 +64,43 @@ const PhotoGallery: React.FC<PhotoGalleryProps> = ({ initialData }) => {
     return () => observer.disconnect();
   }, [hasMore, loading, loadMore]);
 
-  const openModal = (img: GalleryImage) => {
-    let idx = images.findIndex((i) => i.key === img.key);
-    if (idx >= 0) {
-      setModalImages(images);
-      setModalIndex(idx);
-    } else {
-      idx = featuredPhotos.findIndex((i) => i.key === img.key);
-      if (idx >= 0) {
-        setModalImages(featuredPhotos);
-        setModalIndex(idx);
-      }
-    }
+  const openModal = async (img: GalleryImage, clickedOriginId: string) => {
+    const inGrid = images.some((i) => i.key === img.key);
+    const list = inGrid ? images : featuredPhotos;
+    const idx = list.findIndex((i) => i.key === img.key);
+    if (idx < 0) return;
+
+    flushSync(() => setOriginId(clickedOriginId));
+    await preload(img.url);
     document.body.style.overflow = 'hidden';
+    runTransition(() => {
+      setModalImages(list);
+      setModalIndex(idx);
+    });
   };
 
-  const goNext = () => {
+  const step = async (delta: number) => {
     if (!modalImages) return;
-    if (modalIndex < modalImages.length - 1) {
-      setModalIndex(modalIndex + 1);
-    }
+    const next = modalIndex + delta;
+    if (next < 0 || next >= modalImages.length) return;
+    await preload(modalImages[next].url);
+    runTransition(() => setModalIndex(next));
   };
 
-  const goPrev = () => {
-    if (!modalImages) return;
-    if (modalIndex > 0) {
-      setModalIndex(modalIndex - 1);
-    }
-  };
+  const goNext = () => step(1);
+  const goPrev = () => step(-1);
 
   const closeModal = () => {
-    setModalImages(null);
-    document.body.style.overflow = '';
+    runTransition(() => {
+      setModalImages(null);
+      document.body.style.overflow = '';
+    });
   };
 
   const current = modalImages ? modalImages[modalIndex] : null;
   const isFirst = modalIndex === 0;
   const isLast = modalImages ? modalIndex === modalImages.length - 1 : true;
+  const morphId = current ? null : originId;
 
   return (
     <>
@@ -116,10 +135,14 @@ const PhotoGallery: React.FC<PhotoGalleryProps> = ({ initialData }) => {
 
           {/* Featured carousel */}
           {!hasFilters && featuredPhotos.length > 0 && (
-            <FeaturedCarousel images={featuredPhotos} onImageClick={openModal} />
+            <FeaturedCarousel
+              images={featuredPhotos}
+              morphId={morphId}
+              onImageClick={openModal}
+            />
           )}
 
-          <MasonryGrid images={images} onImageClick={openModal} />
+          <MasonryGrid images={images} morphId={morphId} onImageClick={openModal} />
         </div>
       </div>
 

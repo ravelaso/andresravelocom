@@ -45,10 +45,13 @@ function calcLayout(
 
 interface MasonryGridProps {
   images: GalleryImage[];
-  onImageClick: (img: GalleryImage) => void;
+  morphId: string | null;
+  onImageClick: (img: GalleryImage, originId: string) => void;
 }
 
-const MasonryGrid: React.FC<MasonryGridProps> = ({ images, onImageClick }) => {
+const originIdOf = (img: GalleryImage) => `grid:${img.key}`;
+
+const MasonryGrid: React.FC<MasonryGridProps> = ({ images, morphId, onImageClick }) => {
   const [columns, setColumns] = useState(4);
   const [innerWidth, setInnerWidth] = useState(1200);
   const [cacheVer, setCacheVer] = useState(0);
@@ -121,8 +124,9 @@ const MasonryGrid: React.FC<MasonryGridProps> = ({ images, onImageClick }) => {
               {known ? (
                 <PhotoCard
                   image={img}
-                  onClick={() => onImageClick(img)}
+                  onClick={() => onImageClick(img, originIdOf(img))}
                   style={{ animationDelay: `${i * 0.05}s` }}
+                  morph={morphId === originIdOf(img)}
                 />
               ) : (
                 <div className="bg-surface-2 rounded-lg w-full aspect-[3/2]" />
@@ -158,8 +162,9 @@ const MasonryGrid: React.FC<MasonryGridProps> = ({ images, onImageClick }) => {
             {known ? (
               <PhotoCard
                 image={img}
-                onClick={() => onImageClick(img)}
+                onClick={() => onImageClick(img, originIdOf(img))}
                 style={{ animationDelay: `${i * 0.05}s` }}
+                morph={morphId === originIdOf(img)}
               />
             ) : (
               <div className="bg-surface-2 rounded-lg w-full h-full" />

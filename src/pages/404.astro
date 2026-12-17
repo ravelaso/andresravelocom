@@ -6,7 +6,7 @@ Astro.response.status = 404;
 ---
 
 <Layout title="404 — Not Found">
-  <NavBar client:only="react" />
+  <NavBar client:only="react" transition:persist />
   <main class="min-h-[80vh] flex flex-col items-center justify-center text-center px-4">
     <svg viewBox="0 0 120 90" class="w-24 h-auto mb-6 text-muted" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
       <rect x="12" y="28" width="96" height="52" rx="8" />
