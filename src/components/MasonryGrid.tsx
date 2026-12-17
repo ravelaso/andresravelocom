@@ -111,6 +111,29 @@ const MasonryGrid: React.FC<MasonryGridProps> = ({ images, onImageClick }) => {
     [images, columns, innerWidth, cacheVer],
   );
 
+  if (columns === 1) {
+    return (
+      <div className="flex flex-col items-center gap-4 px-5">
+        {images.map((img, i) => {
+          const known = ratioCache.has(img.key);
+          return (
+            <div key={img.key} className="w-full max-w-sm">
+              {known ? (
+                <PhotoCard
+                  image={img}
+                  onClick={() => onImageClick(img)}
+                  style={{ animationDelay: `${i * 0.05}s` }}
+                />
+              ) : (
+                <div className="bg-surface-2 rounded-lg w-full aspect-[3/2]" />
+              )}
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
+
   return (
     <div
       ref={containerRef}
