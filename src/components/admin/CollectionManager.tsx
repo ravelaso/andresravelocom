@@ -20,8 +20,8 @@ export default function CollectionManager({
   return (
     <div>
       <div className="flex items-center justify-between mb-3">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-500">Collections</h3>
-        <button onClick={onAdd} className="text-xs text-blue-400 hover:text-blue-300">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-faint">Collections</h3>
+        <button onClick={onAdd} className="text-xs text-paper hover:text-paper/80">
           + New
         </button>
       </div>
@@ -32,23 +32,23 @@ export default function CollectionManager({
           return (
             <div
               key={slug}
-              className={`group flex items-center justify-between px-3 py-2 rounded-lg transition-colors ${
-                isActive ? 'bg-white/10' : 'hover:bg-white/5'
+              className={`group flex items-center justify-between px-3 py-2 rounded-sm transition-colors ${
+                isActive ? 'bg-paper/10' : 'hover:bg-paper/5'
               }`}
             >
               <button
                 onClick={() => onSelect(slug)}
                 className={`text-sm truncate flex-1 text-left ${
-                  isActive ? 'text-white font-medium' : 'text-gray-400 hover:text-white'
+                  isActive ? 'text-white font-medium' : 'text-muted hover:text-paper'
                 }`}
               >
                 {col.title}
-                <span className="text-xs ml-2 text-gray-600">{col.photos.length}</span>
+                <span className="text-xs ml-2 text-faint">{col.photos.length}</span>
               </button>
               <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                 <button
                   onClick={(e) => { e.stopPropagation(); onEdit(slug); }}
-                  className="text-gray-500 hover:text-white p-1"
+                  className="text-faint hover:text-white p-1"
                   title="Edit collection"
                 >
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -57,7 +57,7 @@ export default function CollectionManager({
                 </button>
                 <button
                   onClick={(e) => { e.stopPropagation(); onDelete(slug); }}
-                  className="text-gray-600 hover:text-red-400 p-1"
+                  className="text-faint hover:text-red-400 p-1"
                   title="Delete collection"
                 >
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -70,7 +70,7 @@ export default function CollectionManager({
         })}
 
         {Object.keys(collections).length === 0 && (
-          <p className="text-xs text-gray-600 px-3">No collections yet</p>
+          <p className="text-xs text-faint px-3">No collections yet</p>
         )}
       </div>
     </div>

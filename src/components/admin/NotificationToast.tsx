@@ -43,8 +43,8 @@ export default function NotificationToast({
 
 const bgMap: Record<ToastType, string> = {
   error: 'bg-red-900/90 border-red-700',
-  success: 'bg-emerald-900/90 border-emerald-700',
-  info: 'bg-gray-800/90 border-gray-600',
+  success: 'bg-ink-2/90 border-line',
+  info: 'bg-ink-2/90 border-line',
 };
 
 const iconMap: Record<ToastType, string> = {
@@ -69,9 +69,9 @@ function ToastItem({
     <div
       role="alert"
       onClick={() => onDismiss(toast.id)}
-      className={`pointer-events-auto cursor-pointer border rounded-lg px-4 py-3 text-sm text-white shadow-lg animate-in slide-in-from-right-2 fade-in duration-200 flex items-start gap-3 ${bgMap[toast.type]}`}
+      className={`pointer-events-auto cursor-pointer border rounded-sm px-4 py-3 text-sm text-white shadow-lg animate-in slide-in-from-right-2 fade-in duration-200 flex items-start gap-3 ${bgMap[toast.type]}`}
     >
-      <span className="font-mono text-xs leading-5 shrink-0 w-5 h-5 rounded-full flex items-center justify-center border border-current/30">
+      <span className="font-mono text-xs leading-5 shrink-0 w-5 h-5 rounded-sm flex items-center justify-center border border-current/30">
         {iconMap[toast.type]}
       </span>
       <span className="leading-5">{toast.message}</span>

@@ -433,7 +433,7 @@ export default function AdminApp() {
         {loading ? (
           <div className="flex flex-col items-center justify-center h-64 gap-3">
             <div className="w-8 h-8 border-4 border-gray-600 border-t-white rounded-full animate-spin" />
-            <span className="text-sm text-gray-400">Loading photos...</span>
+            <span className="text-sm text-muted">Loading photos...</span>
           </div>
         ) : error ? (
           <div className="text-red-400 text-center py-8">{error}</div>
@@ -444,20 +444,20 @@ export default function AdminApp() {
                 <div className="flex items-center gap-3">
                   <button
                     onClick={() => { setActiveTag(null); setSelectedKeys(new Set()); }}
-                    className="text-sm text-blue-400 hover:text-blue-300"
+                    className="text-sm text-paper hover:text-paper/80 underline-offset-2 hover:underline"
                   >
                     ← All Photos
                   </button>
                   <h2 className="text-lg font-semibold">
                     #{activeTag}
-                    <span className="text-sm font-normal text-gray-400 ml-2">
+                    <span className="text-sm font-normal text-muted ml-2">
                       {tagPhotoCount} photo{tagPhotoCount !== 1 ? 's' : ''}
                     </span>
                   </h2>
                 </div>
                 <button
                   onClick={() => setTagPickerOpen(true)}
-                  className="px-3 py-1.5 text-sm bg-white/10 hover:bg-white/20 rounded-lg transition-colors"
+                  className="px-3 py-1.5 text-sm bg-paper/10 hover:bg-paper/20 rounded-sm transition-colors"
                 >
                   Add photos
                 </button>
@@ -468,20 +468,20 @@ export default function AdminApp() {
                 <div className="flex items-center gap-3">
                   <button
                     onClick={() => handleSelectCollection(null)}
-                    className="text-sm text-blue-400 hover:text-blue-300"
+                    className="text-sm text-paper hover:text-paper/80 underline-offset-2 hover:underline"
                   >
                     ← All Photos
                   </button>
                   <h2 className="text-lg font-semibold">
                     {collectionLabel.title}
-                    <span className="text-sm font-normal text-gray-400 ml-2">
+                    <span className="text-sm font-normal text-muted ml-2">
                       {collectionPhotoCount} photo{collectionPhotoCount !== 1 ? 's' : ''}
                     </span>
                   </h2>
                 </div>
                 <button
                   onClick={() => setEditingCollection(activeCollection)}
-                  className="px-3 py-1.5 text-sm bg-white/10 hover:bg-white/20 rounded-lg transition-colors"
+                  className="px-3 py-1.5 text-sm bg-paper/10 hover:bg-paper/20 rounded-sm transition-colors"
                 >
                   Edit Collection
                 </button>
@@ -499,34 +499,34 @@ export default function AdminApp() {
       </AdminLayout>
 
       {selectedKeys.size > 0 && (
-        <div className="fixed bottom-0 left-0 right-0 z-50 bg-neutral-900/95 backdrop-blur border-t border-gray-700 px-6 py-3 flex items-center justify-between">
-          <span className="text-sm text-gray-300">
+        <div className="fixed bottom-0 left-0 right-0 z-50 bg-ink/95 backdrop-blur border-t border-line px-6 py-3 flex items-center justify-between">
+          <span className="text-sm text-body">
             {selectedKeys.size} photo{selectedKeys.size !== 1 ? 's' : ''} selected
           </span>
           <div className="flex gap-3">
             <button
               onClick={handleClearSelection}
-              className="px-3 py-1.5 text-sm text-gray-400 hover:text-white transition-colors"
+              className="px-3 py-1.5 text-sm text-muted hover:text-white transition-colors"
             >
               Clear
             </button>
             {activeTag && (
               <button
                 onClick={handleRemoveTagFromSelected}
-                className="px-4 py-1.5 text-sm bg-amber-600 hover:bg-amber-500 rounded-lg transition-colors"
+                className="px-4 py-1.5 text-sm bg-paper text-ink hover:opacity-90 rounded-sm transition-colors"
               >
                 Remove from #{activeTag}
               </button>
             )}
             <button
               onClick={handleBatchDelete}
-              className="px-4 py-1.5 text-sm bg-red-600 hover:bg-red-500 rounded-lg transition-colors"
+              className="px-4 py-1.5 text-sm bg-red-600 hover:bg-red-500 rounded-sm transition-colors"
             >
               Delete Selected
             </button>
             <button
               onClick={() => setBatchEditorOpen(true)}
-              className="px-4 py-1.5 text-sm bg-blue-600 hover:bg-blue-500 rounded-lg transition-colors"
+              className="px-4 py-1.5 text-sm bg-paper text-ink hover:opacity-90 rounded-sm transition-colors"
             >
               Batch Edit
             </button>

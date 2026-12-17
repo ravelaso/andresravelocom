@@ -11,7 +11,7 @@ interface PhotoGridProps {
 export default function PhotoGrid({ photos, collections, selectedKeys, onSelect, onToggleSelect }: PhotoGridProps) {
   if (!photos.length) {
     return (
-      <div className="flex items-center justify-center h-64 text-gray-500">
+      <div className="flex items-center justify-center h-64 text-muted">
         No photos found.
       </div>
     );
@@ -32,10 +32,10 @@ export default function PhotoGrid({ photos, collections, selectedKeys, onSelect,
           <div
             key={photo.key}
             onClick={() => onSelect(photo)}
-            className={`group relative aspect-square rounded-xl overflow-hidden border transition-all cursor-pointer ${
+            className={`group relative aspect-square overflow-hidden border transition-all cursor-pointer rounded-sm ${
               isSelected
-                ? 'border-blue-500 ring-2 ring-blue-500/40'
-                : 'border-gray-800 hover:border-gray-600'
+                ? 'border-paper ring-2 ring-paper/40'
+                : 'border-line hover:border-paper/40'
             }`}
           >
             <img
@@ -49,13 +49,13 @@ export default function PhotoGrid({ photos, collections, selectedKeys, onSelect,
               className="absolute top-2 left-2 z-10"
               onClick={(e) => { e.stopPropagation(); onToggleSelect(photo.key); }}
             >
-              <div className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-colors ${
+              <div className={`w-5 h-5 border-2 flex items-center justify-center transition-colors rounded-sm ${
                 isSelected
-                  ? 'bg-blue-500 border-blue-500'
+                  ? 'bg-paper border-paper'
                   : 'bg-black/50 border-white/60 hover:bg-black/70'
               }`}>
                 {isSelected && (
-                  <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-3 h-3 text-ink" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
                   </svg>
                 )}
@@ -67,25 +67,25 @@ export default function PhotoGrid({ photos, collections, selectedKeys, onSelect,
                 {photo.meta?.title ?? photo.key}
               </p>
               {photo.meta?.tags && photo.meta.tags.length > 0 && (
-                <p className="text-xs text-gray-300 truncate mt-1">
+                <p className="text-xs text-body truncate mt-1">
                   {photo.meta.tags.join(', ')}
                 </p>
               )}
               {inCollections.length > 0 && (
-                <p className="text-xs text-blue-400 truncate">
+                <p className="text-xs text-paper truncate">
                   {inCollections.join(', ')}
                 </p>
               )}
             </div>
 
             {photo.meta?.featured && (
-              <span className="absolute top-2 right-2 px-2 py-0.5 text-xs bg-yellow-500 text-black rounded-full font-medium z-10">
+              <span className="absolute top-2 right-2 px-2 py-0.5 text-xs bg-paper text-ink rounded-sm font-medium z-10">
                 Featured
               </span>
             )}
 
             {!photo.meta && (
-              <span className="absolute top-2 right-2 px-2 py-0.5 text-xs bg-red-500/80 text-white rounded-full z-10">
+              <span className="absolute top-2 right-2 px-2 py-0.5 text-xs bg-red-600/80 text-white rounded-sm z-10">
                 No meta
               </span>
             )}

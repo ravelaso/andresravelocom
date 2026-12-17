@@ -126,11 +126,11 @@ export default function PhotoEditor({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-ink/70 flex items-center justify-center p-4"
       onClick={onClose}
     >
       <div
-        className="flex flex-col md:flex-row max-w-5xl w-full max-h-[90vh] bg-neutral-900 rounded-2xl overflow-hidden shadow-2xl"
+        className="flex flex-col md:flex-row max-w-5xl w-full max-h-[90vh] bg-ink rounded-sm overflow-hidden shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="w-full md:w-2/5 bg-black flex items-center justify-center min-h-48 md:min-h-0">
@@ -144,7 +144,7 @@ export default function PhotoEditor({
         <div className="w-full md:w-3/5 overflow-y-auto p-6 space-y-5">
           <div className="flex items-center justify-between">
             <h2 className="font-semibold text-lg truncate">{form.title || photo.key}</h2>
-            <button onClick={onClose} className="text-gray-400 hover:text-white text-xl leading-none shrink-0 ml-2">&times;</button>
+            <button onClick={onClose} className="text-muted hover:text-white text-xl leading-none shrink-0 ml-2">&times;</button>
           </div>
 
           <Field label="Title">
@@ -152,7 +152,7 @@ export default function PhotoEditor({
               type="text"
               value={form.title ?? ''}
               onChange={(e) => handleChange('title', e.target.value)}
-              className="w-full bg-neutral-800 border border-gray-700 rounded-lg px-3 py-2 text-sm"
+              className="w-full bg-ink-2 border border-line rounded-sm px-3 py-2 text-sm"
             />
           </Field>
 
@@ -161,7 +161,7 @@ export default function PhotoEditor({
               value={form.description}
               onChange={(e) => handleChange('description', e.target.value)}
               rows={2}
-              className="w-full bg-neutral-800 border border-gray-700 rounded-lg px-3 py-2 text-sm resize-none"
+              className="w-full bg-ink-2 border border-line rounded-sm px-3 py-2 text-sm resize-none"
             />
           </Field>
 
@@ -174,15 +174,15 @@ export default function PhotoEditor({
                     value={form.camera}
                     onChange={(e) => handleChange('camera', e.target.value)}
                     placeholder="Type camera name..."
-                    className="w-full bg-neutral-800 border border-gray-700 rounded-lg px-3 py-2 text-sm"
+                    className="w-full bg-ink-2 border border-line rounded-sm px-3 py-2 text-sm"
                     autoFocus
                   />
                   {form.camera && (
-                    <p className="text-xs text-blue-400">"{form.camera}" will be saved as a new camera</p>
+                    <p className="text-xs text-paper">"{form.camera}" will be saved as a new camera</p>
                   )}
                   <button
                     onClick={() => { setAddingCamera(false); handleChange('camera', ''); }}
-                    className="text-xs text-gray-400 hover:text-white"
+                    className="text-xs text-muted hover:text-white"
                   >
                     ← Pick from list
                   </button>
@@ -191,7 +191,7 @@ export default function PhotoEditor({
                 <select
                   value={cameraNames.includes(form.camera ?? '') ? form.camera : isNewCamera ? '__custom' : ''}
                   onChange={(e) => handleCameraSelect(e.target.value)}
-                  className="w-full bg-neutral-800 border border-gray-700 rounded-lg px-3 py-2 text-sm"
+                  className="w-full bg-ink-2 border border-line rounded-sm px-3 py-2 text-sm"
                 >
                   <option value="">None</option>
                   {cameras.map((c) => (
@@ -204,7 +204,7 @@ export default function PhotoEditor({
                 </select>
               )}
               {isNewCamera && !addingCamera && (
-                <p className="text-xs text-amber-400 mt-1">Current value "{form.camera}" is not in the camera list</p>
+                <p className="text-xs text-paper mt-1">Current value "{form.camera}" is not in the camera list</p>
               )}
             </Field>
 
@@ -216,15 +216,15 @@ export default function PhotoEditor({
                     value={form.lens}
                     onChange={(e) => handleChange('lens', e.target.value)}
                     placeholder="Type lens name..."
-                    className="w-full bg-neutral-800 border border-gray-700 rounded-lg px-3 py-2 text-sm"
+                    className="w-full bg-ink-2 border border-line rounded-sm px-3 py-2 text-sm"
                     autoFocus
                   />
                   {form.lens && (
-                    <p className="text-xs text-blue-400">"{form.lens}" will be saved as a new lens</p>
+                    <p className="text-xs text-paper">"{form.lens}" will be saved as a new lens</p>
                   )}
                   <button
                     onClick={() => { setAddingLens(false); handleChange('lens', ''); }}
-                    className="text-xs text-gray-400 hover:text-white"
+                    className="text-xs text-muted hover:text-white"
                   >
                     ← Pick from list
                   </button>
@@ -233,7 +233,7 @@ export default function PhotoEditor({
                 <select
                   value={lensNames.includes(form.lens ?? '') ? form.lens : isNewLens ? '__custom' : ''}
                   onChange={(e) => handleLensSelect(e.target.value)}
-                  className="w-full bg-neutral-800 border border-gray-700 rounded-lg px-3 py-2 text-sm"
+                  className="w-full bg-ink-2 border border-line rounded-sm px-3 py-2 text-sm"
                 >
                   <option value="">None</option>
                   {lenses.map((l) => (
@@ -246,7 +246,7 @@ export default function PhotoEditor({
                 </select>
               )}
               {isNewLens && !addingLens && (
-                <p className="text-xs text-amber-400 mt-1">Current value "{form.lens}" is not in the lens list</p>
+                <p className="text-xs text-paper mt-1">Current value "{form.lens}" is not in the lens list</p>
               )}
             </Field>
           </div>
@@ -257,7 +257,7 @@ export default function PhotoEditor({
                 type="text"
                 value={form.film}
                 onChange={(e) => handleChange('film', e.target.value)}
-                className="w-full bg-neutral-800 border border-gray-700 rounded-lg px-3 py-2 text-sm"
+                className="w-full bg-ink-2 border border-line rounded-sm px-3 py-2 text-sm"
               />
             </Field>
 
@@ -266,7 +266,7 @@ export default function PhotoEditor({
                 type="text"
                 value={form.location}
                 onChange={(e) => handleChange('location', e.target.value)}
-                className="w-full bg-neutral-800 border border-gray-700 rounded-lg px-3 py-2 text-sm"
+                className="w-full bg-ink-2 border border-line rounded-sm px-3 py-2 text-sm"
               />
             </Field>
           </div>
@@ -276,16 +276,16 @@ export default function PhotoEditor({
               type="date"
               value={form.date ? form.date.slice(0, 10) : ''}
               onChange={(e) => handleChange('date', e.target.value)}
-              className="w-full bg-neutral-800 border border-gray-700 rounded-lg px-3 py-2 text-sm"
+              className="w-full bg-ink-2 border border-line rounded-sm px-3 py-2 text-sm"
             />
           </Field>
 
           <Field label="Tags">
             <div className="flex flex-wrap gap-1.5 mb-2">
               {form.tags.map((tag) => (
-                <span key={tag} className="inline-flex items-center gap-1 px-2 py-0.5 bg-neutral-700 rounded text-xs">
+                <span key={tag} className="inline-flex items-center gap-1 px-2 py-0.5 bg-surface-2 rounded text-xs">
                   {tag}
-                  <button onClick={() => removeTag(tag)} className="text-gray-400 hover:text-white">&times;</button>
+                  <button onClick={() => removeTag(tag)} className="text-muted hover:text-white">&times;</button>
                 </span>
               ))}
             </div>
@@ -298,9 +298,9 @@ export default function PhotoEditor({
                 onChange={(e) => setTagInput(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addTag(); } }}
                 placeholder="Add tag..."
-                className="flex-1 bg-neutral-800 border border-gray-700 rounded-lg px-3 py-1.5 text-sm"
+                className="flex-1 bg-ink-2 border border-line rounded-sm px-3 py-1.5 text-sm"
               />
-              <button onClick={() => addTag()} className="px-3 py-1.5 bg-neutral-700 rounded-lg text-sm hover:bg-neutral-600">
+              <button onClick={() => addTag()} className="px-3 py-1.5 bg-surface-2 rounded-sm text-sm hover:bg-surface">
                 Add
               </button>
             </div>
@@ -312,13 +312,13 @@ export default function PhotoEditor({
 
             {availableTags.length > 0 && (
               <div className="mt-3">
-                <p className="text-xs text-gray-500 mb-1.5 uppercase tracking-wider">Available tags</p>
+                <p className="text-xs text-faint mb-1.5 uppercase tracking-wider">Available tags</p>
                 <div className="flex flex-wrap gap-1.5">
                   {availableTags.filter((t) => !form.tags.includes(t)).map((t) => (
                     <button
                       key={t}
                       onClick={() => addTag(t)}
-                      className="text-xs px-2.5 py-1 bg-neutral-800 text-gray-300 rounded-full hover:bg-neutral-700 hover:text-white transition-colors"
+                      className="text-xs px-2.5 py-1 bg-ink-2 text-gray-300 rounded-sm hover:bg-surface-2 hover:text-white transition-colors"
                     >
                       + {t}
                     </button>
@@ -336,7 +336,7 @@ export default function PhotoEditor({
                     type="checkbox"
                     checked={isInCollection(slug)}
                     onChange={() => toggleCollection(slug)}
-                    className="rounded"
+                    className="rounded-sm"
                   />
                   {col.title}
                 </label>
@@ -363,18 +363,18 @@ export default function PhotoEditor({
             </label>
           </div>
 
-          <div className="flex gap-3 pt-3 border-t border-gray-800">
+          <div className="flex gap-3 pt-3 border-t border-line">
             <button
               onClick={handleSave}
               disabled={saving}
-              className="flex-1 px-4 py-2 bg-white text-black rounded-lg font-medium hover:bg-gray-200 disabled:opacity-50 transition-colors"
+              className="flex-1 px-4 py-2 bg-paper text-ink rounded-sm font-medium hover:opacity-90 disabled:opacity-50 transition-colors"
             >
               {saving ? 'Saving...' : 'Save'}
             </button>
             <button
               onClick={handleDelete}
               disabled={deleting}
-              className="px-4 py-2 bg-red-600 text-white rounded-lg font-medium hover:bg-red-700 disabled:opacity-50 transition-colors"
+              className="px-4 py-2 bg-red-600 text-white rounded-sm font-medium hover:bg-red-700 disabled:opacity-50 transition-colors"
             >
               {deleting ? '...' : 'Delete'}
             </button>
@@ -388,7 +388,7 @@ export default function PhotoEditor({
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <label className="block text-xs text-gray-400 uppercase tracking-wider mb-1">{label}</label>
+      <label className="block text-xs text-muted uppercase tracking-wider mb-1">{label}</label>
       {children}
     </div>
   );
