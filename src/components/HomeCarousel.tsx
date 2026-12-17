@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import type { ApiResponseData, GalleryImage } from '@/lib/useGallery';
+import { PHOTO_MORPH_NAME } from './PhotoCard';
+import { usePhotoViewer } from './PhotoViewer';
 
 interface HomeCarouselProps {
   count?: number;
@@ -11,6 +13,7 @@ const HomeCarousel: React.FC<HomeCarouselProps> = ({ count = 8, galleryHref = '/
   const [active, setActive] = useState(0);
   const trackRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+  const viewer = usePhotoViewer();
 
   useEffect(() => {
     let cancelled = false;
@@ -98,7 +101,17 @@ const HomeCarousel: React.FC<HomeCarouselProps> = ({ count = 8, galleryHref = '/
                 key={img.key ?? img.url}
                 ref={(el) => (itemRefs.current[i] = el)}
                 href={galleryHref}
-                onClick={() => setActive(i)}
+                onClick={(e) => {
+                  e.preventDefault();
+                  setActive(i);
+                  viewer.open(images, i, {
+                    originIdOf: (photo) => `home:${photo.key}`,
+                    onClose: (index) => {
+                      setActive(index);
+                      itemRefs.current[index]?.scrollIntoView({ behavior: 'instant', block: 'nearest', inline: 'center' });
+                    },
+                  });
+                }}
                 className={`home-carousel-item shrink-0 snap-center block overflow-hidden bg-surface-2 transition-all duration-700 ${
                   i === active ? 'opacity-100' : 'opacity-45'
                 }`}
@@ -109,6 +122,9 @@ const HomeCarousel: React.FC<HomeCarouselProps> = ({ count = 8, galleryHref = '/
                     i === active
                       ? '0 0 38px rgba(255,255,255,0.32), 0 0 4px rgba(255,255,255,0.5)'
                       : 'none',
+                  ...(viewer.morphId === `home:${img.key}`
+                    ? { viewTransitionName: PHOTO_MORPH_NAME } as React.CSSProperties
+                    : {}),
                 }}
               >
                 <img
@@ -175,6 +191,8 @@ const HomeCarousel: React.FC<HomeCarouselProps> = ({ count = 8, galleryHref = '/
           .home-carousel-item { --h: 40vh; --maxw: 80vw; }
         }
       `}</style>
+
+      {viewer.element}
     </section>
   );
 };

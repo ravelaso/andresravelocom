@@ -1,32 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { flushSync } from 'react-dom';
 import { useGallery, type GalleryImage } from '@/lib/useGallery';
 import type { ApiResponseData } from '@/lib/useGallery';
 import PhotoFilter from './PhotoFilter';
 import FeaturedCarousel from './FeaturedCarousel';
 import MasonryGrid from './MasonryGrid';
-import PhotoModal from './PhotoModal';
+import { usePhotoViewer } from './PhotoViewer';
 
 interface PhotoGalleryProps {
   initialData: ApiResponseData;
 }
-
-const preload = (url: string) =>
-  new Promise<void>((resolve) => {
-    const img = new Image();
-    img.onload = () => resolve();
-    img.onerror = () => resolve();
-    img.src = url;
-  });
-
-const runTransition = (update: () => void) => {
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!('startViewTransition' in document) || reduceMotion) {
-    update();
-    return;
-  }
-  document.startViewTransition(() => flushSync(update));
-};
 
 const PhotoGallery: React.FC<PhotoGalleryProps> = ({ initialData }) => {
   const {
@@ -44,9 +26,7 @@ const PhotoGallery: React.FC<PhotoGalleryProps> = ({ initialData }) => {
     hasFilters,
   } = useGallery(initialData);
 
-  const [modalImages, setModalImages] = useState<GalleryImage[] | null>(null);
-  const [modalIndex, setModalIndex] = useState(0);
-  const [originId, setOriginId] = useState<string | null>(null);
+  const viewer = usePhotoViewer();
   const sentinelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -64,43 +44,13 @@ const PhotoGallery: React.FC<PhotoGalleryProps> = ({ initialData }) => {
     return () => observer.disconnect();
   }, [hasMore, loading, loadMore]);
 
-  const openModal = async (img: GalleryImage, clickedOriginId: string) => {
+  const openModal = (img: GalleryImage, clickedOriginId: string) => {
     const inGrid = images.some((i) => i.key === img.key);
     const list = inGrid ? images : featuredPhotos;
     const idx = list.findIndex((i) => i.key === img.key);
     if (idx < 0) return;
-
-    flushSync(() => setOriginId(clickedOriginId));
-    await preload(img.url);
-    document.body.style.overflow = 'hidden';
-    runTransition(() => {
-      setModalImages(list);
-      setModalIndex(idx);
-    });
+    viewer.open(list, idx, { originIdOf: () => clickedOriginId });
   };
-
-  const step = async (delta: number) => {
-    if (!modalImages) return;
-    const next = modalIndex + delta;
-    if (next < 0 || next >= modalImages.length) return;
-    await preload(modalImages[next].url);
-    runTransition(() => setModalIndex(next));
-  };
-
-  const goNext = () => step(1);
-  const goPrev = () => step(-1);
-
-  const closeModal = () => {
-    runTransition(() => {
-      setModalImages(null);
-      document.body.style.overflow = '';
-    });
-  };
-
-  const current = modalImages ? modalImages[modalIndex] : null;
-  const isFirst = modalIndex === 0;
-  const isLast = modalImages ? modalIndex === modalImages.length - 1 : true;
-  const morphId = current ? null : originId;
 
   return (
     <>
@@ -137,12 +87,12 @@ const PhotoGallery: React.FC<PhotoGalleryProps> = ({ initialData }) => {
           {!hasFilters && featuredPhotos.length > 0 && (
             <FeaturedCarousel
               images={featuredPhotos}
-              morphId={morphId}
+              morphId={viewer.morphId}
               onImageClick={openModal}
             />
           )}
 
-          <MasonryGrid images={images} morphId={morphId} onImageClick={openModal} />
+          <MasonryGrid images={images} morphId={viewer.morphId} onImageClick={openModal} />
         </div>
       </div>
 
@@ -171,18 +121,7 @@ const PhotoGallery: React.FC<PhotoGalleryProps> = ({ initialData }) => {
 
       <div ref={sentinelRef} className="h-20" />
 
-      {modalImages && current && (
-        <PhotoModal
-          image={current}
-          index={modalIndex}
-          total={modalImages.length}
-          isFirst={isFirst}
-          isLast={isLast}
-          onClose={closeModal}
-          onNext={goNext}
-          onPrev={goPrev}
-        />
-      )}
+      {viewer.element}
     </>
   );
 };
