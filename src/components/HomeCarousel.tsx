@@ -35,27 +35,56 @@ const HomeCarousel: React.FC<HomeCarouselProps> = ({ count = 8, galleryHref = '/
     const track = trackRef.current;
     if (!track || images.length === 0) return;
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        let best: Element | null = null;
-        let bestRatio = 0;
-        for (const entry of entries) {
-          if (entry.intersectionRatio > bestRatio) {
-            bestRatio = entry.intersectionRatio;
-            best = entry.target;
-          }
-        }
-        if (best) {
-          const idx = itemRefs.current.indexOf(best as HTMLAnchorElement);
-          if (idx >= 0) setActive(idx);
-        }
-      },
-      { root: track, threshold: [0.4, 0.6, 0.8, 1] },
-    );
+    // Center the first tile initially so the highlight matches the first image.
+    const first = itemRefs.current[0];
+    if (first) first.scrollIntoView({ behavior: 'instant', block: 'nearest', inline: 'center' });
 
-    itemRefs.current.forEach((el) => el && observer.observe(el));
-    return () => observer.disconnect();
+    let raf = 0;
+    const updateActive = () => {
+      const t = trackRef.current;
+      if (!t) return;
+      const trackRect = t.getBoundingClientRect();
+      const center = trackRect.left + trackRect.width / 2;
+      let best = 0;
+      let bestDist = Infinity;
+      itemRefs.current.forEach((el, i) => {
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        const c = r.left + r.width / 2;
+        const d = Math.abs(c - center);
+        if (d < bestDist) {
+          bestDist = d;
+          best = i;
+        }
+      });
+      setActive(best);
+    };
+
+    const onScroll = () => {
+      if (raf) cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(updateActive);
+    };
+
+    track.addEventListener('scroll', onScroll, { passive: true });
+    updateActive();
+    return () => {
+      track.removeEventListener('scroll', onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
   }, [images]);
+
+  const goPrev = () => {
+    if (active <= 0) return;
+    itemRefs.current[active - 1]?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+  };
+
+  const goNext = () => {
+    if (active >= images.length - 1) return;
+    itemRefs.current[active + 1]?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+  };
+
+  const activeImage = images[active];
+  const metaParts = [activeImage?.camera, activeImage?.lens, activeImage?.date, activeImage?.location].filter(Boolean);
 
   return (
     <section className="relative h-screen overflow-hidden bg-ink flex flex-col justify-center">
@@ -99,10 +128,46 @@ const HomeCarousel: React.FC<HomeCarouselProps> = ({ count = 8, galleryHref = '/
             ))}
       </div>
 
+      <button
+        type="button"
+        onClick={goPrev}
+        disabled={active <= 0}
+        aria-label="Previous image"
+        className="absolute left-3 md:left-6 top-1/2 -translate-y-1/2 z-10 w-10 h-10 md:w-12 md:h-12 flex items-center justify-center text-paper/70 hover:text-paper bg-ink/30 hover:bg-ink/60 backdrop-blur-sm rounded-full transition-all disabled:opacity-20 disabled:cursor-not-allowed"
+      >
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 19l-7-7 7-7" />
+        </svg>
+      </button>
+
+      <button
+        type="button"
+        onClick={goNext}
+        disabled={active >= images.length - 1}
+        aria-label="Next image"
+        className="absolute right-3 md:right-6 top-1/2 -translate-y-1/2 z-10 w-10 h-10 md:w-12 md:h-12 flex items-center justify-center text-paper/70 hover:text-paper bg-ink/30 hover:bg-ink/60 backdrop-blur-sm rounded-full transition-all disabled:opacity-20 disabled:cursor-not-allowed"
+      >
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 5l7 7-7 7" />
+        </svg>
+      </button>
+
       <div className="mt-12 text-center min-h-[2em] px-6">
         <p className="text-paper text-sm md:text-base tracking-[0.3em] uppercase transition-opacity duration-400">
           {images[active]?.title || ''}
         </p>
+        {metaParts.length > 0 && (
+          <p className="mt-3 text-muted text-xs md:text-sm tracking-[0.2em] uppercase">
+            {metaParts.join(' · ')}
+          </p>
+        )}
+        <a
+          href={galleryHref}
+          className="mt-8 inline-flex items-center gap-2 text-[11px] tracking-[0.3em] uppercase text-muted hover:text-paper transition-colors"
+        >
+          View gallery
+          <span aria-hidden className="transition-transform group-hover:translate-x-1">→</span>
+        </a>
       </div>
 
       <style>{`

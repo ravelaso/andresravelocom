@@ -31,7 +31,10 @@ export default function PhotoGrid({ photos, collections, selectedKeys, onSelect,
         return (
           <div
             key={photo.key}
-            onClick={() => onSelect(photo)}
+            onClick={() => {
+              if (selectedKeys.size > 0) onToggleSelect(photo.key);
+              else onSelect(photo);
+            }}
             className={`group relative aspect-square overflow-hidden border transition-all cursor-pointer rounded-sm ${
               isSelected
                 ? 'border-paper ring-2 ring-paper/40'
@@ -63,19 +66,25 @@ export default function PhotoGrid({ photos, collections, selectedKeys, onSelect,
             </div>
 
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-3 pointer-events-none">
-              <p className="text-sm font-medium truncate">
-                {photo.meta?.title ?? photo.key}
-              </p>
-              {photo.meta?.tags && photo.meta.tags.length > 0 && (
-                <p className="text-xs text-body truncate mt-1">
-                  {photo.meta.tags.join(', ')}
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); onSelect(photo); }}
+                className="pointer-events-auto text-left w-full"
+              >
+                <p className="text-sm font-medium truncate">
+                  {photo.meta?.title ?? photo.key}
                 </p>
-              )}
-              {inCollections.length > 0 && (
-                <p className="text-xs text-paper truncate">
-                  {inCollections.join(', ')}
-                </p>
-              )}
+                {photo.meta?.tags && photo.meta.tags.length > 0 && (
+                  <p className="text-xs text-body truncate mt-1">
+                    {photo.meta.tags.join(', ')}
+                  </p>
+                )}
+                {inCollections.length > 0 && (
+                  <p className="text-xs text-paper truncate">
+                    {inCollections.join(', ')}
+                  </p>
+                )}
+              </button>
             </div>
 
             {photo.meta?.featured && (
