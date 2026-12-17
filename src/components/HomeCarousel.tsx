@@ -99,7 +99,7 @@ const HomeCarousel: React.FC<HomeCarouselProps> = ({ count = 8, galleryHref = '/
           ? images.map((img, i) => (
               <a
                 key={img.key ?? img.url}
-                ref={(el) => (itemRefs.current[i] = el)}
+                ref={(el) => { itemRefs.current[i] = el; }}
                 href={galleryHref}
                 onClick={(e) => {
                   e.preventDefault();
