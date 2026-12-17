@@ -25,10 +25,11 @@ export function adminIo(): AstroIntegration {
               res.statusCode = 200;
               res.setHeader('Content-Type', 'application/json');
               res.end(content);
-            } catch {
-              res.statusCode = 200;
+            } catch (err) {
+              const missing = (err as { code?: string }).code === 'ENOENT';
+              res.statusCode = missing ? 404 : 500;
               res.setHeader('Content-Type', 'application/json');
-              res.end('{}');
+              res.end(JSON.stringify({ error: missing ? 'Not found' : 'Read failed' }));
             }
             return;
           }
