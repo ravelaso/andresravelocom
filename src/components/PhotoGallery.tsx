@@ -102,7 +102,7 @@ const PhotoGallery: React.FC<PhotoGalleryProps> = ({ initialData }) => {
         {/* Main area */}
         <div className="flex-1 min-w-0">
           {/* Mobile filter bar */}
-          <div className="lg:hidden">
+          <div className="lg:hidden sticky top-16 z-30 bg-ink/90 backdrop-blur border-b border-line">
             <PhotoFilter
               availableTags={availableTags}
               availableCollections={availableCollections}
