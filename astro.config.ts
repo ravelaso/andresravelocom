@@ -13,6 +13,7 @@ export default defineConfig({
     },
     adapter: cloudflare({
         imageService: "compile",
+        // remoteBindings: false,
     }),
     integrations: [react(), adminIo()],
     vite: {

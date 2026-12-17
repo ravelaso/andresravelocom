@@ -29,18 +29,18 @@ const RecentImagesGrid: React.FC<RecentImagesGridProps> = ({ count = 4, galleryH
   }, [count]);
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 px-4 md:px-24 lg:px-32">
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 px-4 md:px-12 lg:px-20">
       {images.length
         ? images.map((img) => (
             <a
               key={img.key ?? img.url}
               href={galleryHref}
-              className="group block overflow-hidden rounded-xl bg-surface-2 aspect-[3/2]"
+              className="group block overflow-hidden bg-surface-2 aspect-[4/3]"
             >
               <img
                 src={img.url}
                 alt={img.title}
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                className="w-full h-full object-cover grayscale transition-transform duration-700 group-hover:scale-105"
                 loading="lazy"
               />
             </a>

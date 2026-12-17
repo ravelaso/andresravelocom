@@ -1,7 +1,13 @@
 [
-  { "name": "MC Rokkor-PG 50mm f/1.4" },
-  { "name": "MC W.Rokkor-HG 35mm f/2.8" },
+  { "name": "Minolta MC Rokkor-PG 50mm f/1.4" },
+  { "name": "Minolta MC W.Rokkor-HG 35mm f/2.8" },
   { "name": "Nikkor AIs 35mm f/2.8" },
   { "name": "Nikkor AIs 50mm f/1.4" },
-  { "name": "Voigtlander Nokton Classic MC 40mm f/1.4" }
+  { "name": "Jupiter 8 50mm f/2.0 " },
+  { "name": "Carl Zeiss C Biogon 35mm f/2.8" },
+  { "name": "Minolta M-Rokkor 28mm f/2.8" },
+  { "name": "Minolta AF 80-200mm f/2.8 APO High-Speed" },
+  { "name": "Minolta AF 50mm f/1.4"},
+  { "name": "Minolta AF 28mm f/2.8"},
+  { "name": "Minolta AF 500mm f/8"}
 ]

@@ -9,8 +9,7 @@ interface FeaturedCarouselProps {
 const FeaturedCarousel: React.FC<FeaturedCarouselProps> = ({ images, onImageClick }) => {
   return (
     <div className="px-5 pt-5">
-      <h2 className="text-lg font-semibold text-paper mb-3 flex items-center gap-2">
-        <span className="text-amber">★</span>
+      <h2 className="text-[11px] tracking-[0.3em] uppercase text-muted mb-3">
         Highlights
       </h2>
       <div
@@ -23,7 +22,7 @@ const FeaturedCarousel: React.FC<FeaturedCarouselProps> = ({ images, onImageClic
             onClick={() => onImageClick(img)}
             className="snap-start shrink-0 w-48 group cursor-pointer text-left"
           >
-            <div className="overflow-hidden rounded-xl aspect-[3/2] bg-surface-2">
+            <div className="overflow-hidden aspect-[3/2] bg-surface-2">
               <img
                 src={img.url}
                 alt={img.title}

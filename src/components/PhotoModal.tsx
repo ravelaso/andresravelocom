@@ -46,13 +46,13 @@ const PhotoModal: React.FC<PhotoModalProps> = ({
         <img
           src={image.url}
           alt={image.title}
-          className="max-w-full max-h-full object-contain rounded-xl"
+          className="max-w-full max-h-full object-contain"
           onClick={(e) => e.stopPropagation()}
           onLoad={() => setLoading(false)}
         />
         {loading && (
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-            <div className="w-12 h-12 border-4 border-paper border-t-amber rounded-full animate-spin" />
+            <div className="w-12 h-12 border-4 border-line border-t-paper rounded-full animate-spin" />
           </div>
         )}
       </div>
