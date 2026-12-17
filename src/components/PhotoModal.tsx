@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import type { GalleryImage } from '@/lib/useGallery';
 import PhotoModalNavBar from './PhotoModalNavBar';
 import PhotoModalMetadata from './PhotoModalMetadata';
+import { PHOTO_MORPH_NAME } from './PhotoCard';
 
 interface PhotoModalProps {
   image: GalleryImage;
@@ -47,6 +48,7 @@ const PhotoModal: React.FC<PhotoModalProps> = ({
           src={image.url}
           alt={image.title}
           className="max-w-full max-h-full object-contain"
+          style={{ viewTransitionName: PHOTO_MORPH_NAME } as React.CSSProperties}
           onClick={(e) => e.stopPropagation()}
           onLoad={() => setLoading(false)}
         />

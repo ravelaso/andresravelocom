@@ -4,7 +4,7 @@ import type { ApiResponseData } from '@/lib/useGallery';
 import PhotoFilter from './PhotoFilter';
 import FeaturedCarousel from './FeaturedCarousel';
 import MasonryGrid from './MasonryGrid';
-import PhotoModal from './PhotoModal';
+import { usePhotoViewer } from './PhotoViewer';
 
 interface PhotoGalleryProps {
   initialData: ApiResponseData;
@@ -26,8 +26,7 @@ const PhotoGallery: React.FC<PhotoGalleryProps> = ({ initialData }) => {
     hasFilters,
   } = useGallery(initialData);
 
-  const [modalImages, setModalImages] = useState<GalleryImage[] | null>(null);
-  const [modalIndex, setModalIndex] = useState(0);
+  const viewer = usePhotoViewer();
   const sentinelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -45,43 +44,13 @@ const PhotoGallery: React.FC<PhotoGalleryProps> = ({ initialData }) => {
     return () => observer.disconnect();
   }, [hasMore, loading, loadMore]);
 
-  const openModal = (img: GalleryImage) => {
-    let idx = images.findIndex((i) => i.key === img.key);
-    if (idx >= 0) {
-      setModalImages(images);
-      setModalIndex(idx);
-    } else {
-      idx = featuredPhotos.findIndex((i) => i.key === img.key);
-      if (idx >= 0) {
-        setModalImages(featuredPhotos);
-        setModalIndex(idx);
-      }
-    }
-    document.body.style.overflow = 'hidden';
+  const openModal = (img: GalleryImage, clickedOriginId: string) => {
+    const inGrid = images.some((i) => i.key === img.key);
+    const list = inGrid ? images : featuredPhotos;
+    const idx = list.findIndex((i) => i.key === img.key);
+    if (idx < 0) return;
+    viewer.open(list, idx, { originIdOf: () => clickedOriginId });
   };
-
-  const goNext = () => {
-    if (!modalImages) return;
-    if (modalIndex < modalImages.length - 1) {
-      setModalIndex(modalIndex + 1);
-    }
-  };
-
-  const goPrev = () => {
-    if (!modalImages) return;
-    if (modalIndex > 0) {
-      setModalIndex(modalIndex - 1);
-    }
-  };
-
-  const closeModal = () => {
-    setModalImages(null);
-    document.body.style.overflow = '';
-  };
-
-  const current = modalImages ? modalImages[modalIndex] : null;
-  const isFirst = modalIndex === 0;
-  const isLast = modalImages ? modalIndex === modalImages.length - 1 : true;
 
   return (
     <>
@@ -102,7 +71,7 @@ const PhotoGallery: React.FC<PhotoGalleryProps> = ({ initialData }) => {
         {/* Main area */}
         <div className="flex-1 min-w-0">
           {/* Mobile filter bar */}
-          <div className="lg:hidden">
+          <div className="lg:hidden sticky top-16 z-30 bg-ink/90 backdrop-blur border-b border-line">
             <PhotoFilter
               availableTags={availableTags}
               availableCollections={availableCollections}
@@ -116,10 +85,14 @@ const PhotoGallery: React.FC<PhotoGalleryProps> = ({ initialData }) => {
 
           {/* Featured carousel */}
           {!hasFilters && featuredPhotos.length > 0 && (
-            <FeaturedCarousel images={featuredPhotos} onImageClick={openModal} />
+            <FeaturedCarousel
+              images={featuredPhotos}
+              morphId={viewer.morphId}
+              onImageClick={openModal}
+            />
           )}
 
-          <MasonryGrid images={images} onImageClick={openModal} />
+          <MasonryGrid images={images} morphId={viewer.morphId} onImageClick={openModal} />
         </div>
       </div>
 
@@ -148,18 +121,7 @@ const PhotoGallery: React.FC<PhotoGalleryProps> = ({ initialData }) => {
 
       <div ref={sentinelRef} className="h-20" />
 
-      {modalImages && current && (
-        <PhotoModal
-          image={current}
-          index={modalIndex}
-          total={modalImages.length}
-          isFirst={isFirst}
-          isLast={isLast}
-          onClose={closeModal}
-          onNext={goNext}
-          onPrev={goPrev}
-        />
-      )}
+      {viewer.element}
     </>
   );
 };

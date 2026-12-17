@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import AdminLayout from './AdminLayout';
 import PhotoGrid from './PhotoGrid';
 import PhotoEditor from './PhotoEditor';
@@ -9,6 +9,8 @@ import TagPicker from './TagPicker';
 import NotificationToast, { useToast } from './NotificationToast';
 import type { AdminPhoto, AdminPhotosResponse, AdminApiError, PhotoMeta, PhotoCollection, ReferenceList, TagSummary } from '@/types/admin';
 
+type ReadResult<T> = { ok: true; data: T } | { ok: false };
+
 function buildMetaMap(photos: AdminPhoto[]): Record<string, PhotoMeta> {
   const map: Record<string, PhotoMeta> = {};
   for (const p of photos) {
@@ -17,13 +19,22 @@ function buildMetaMap(photos: AdminPhoto[]): Record<string, PhotoMeta> {
   return map;
 }
 
-async function readDataFile<T>(file: string): Promise<T | Record<string, never>> {
+function withoutKeys(cols: Record<string, PhotoCollection>, keys: string[]): Record<string, PhotoCollection> {
+  const out: Record<string, PhotoCollection> = {};
+  for (const slug of Object.keys(cols)) {
+    out[slug] = { ...cols[slug], photos: cols[slug].photos.filter((k) => !keys.includes(k)) };
+  }
+  return out;
+}
+
+async function readDataFile<T>(file: string): Promise<ReadResult<T | Record<string, never>>> {
   try {
     const res = await fetch(`/_admin-io/read?file=${file}`);
-    if (!res.ok) return {};
-    return res.json();
+    if (res.status === 404) return { ok: true, data: {} };
+    if (!res.ok) return { ok: false };
+    return { ok: true, data: (await res.json()) as T };
   } catch {
-    return {};
+    return { ok: false };
   }
 }
 
@@ -38,6 +49,14 @@ async function writeDataFile(file: string, data: unknown): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+let writeChain: Promise<unknown> = Promise.resolve();
+
+function enqueueWrite(file: string, data: unknown): Promise<boolean> {
+  const next = writeChain.then(() => writeDataFile(file, data));
+  writeChain = next.catch(() => undefined);
+  return next;
 }
 
 export default function AdminApp() {
@@ -58,60 +77,106 @@ export default function AdminApp() {
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
   const [batchEditorOpen, setBatchEditorOpen] = useState(false);
 
+  const loadedRef = useRef(false);
+  const photosRef = useRef<AdminPhoto[]>([]);
+  const savedPhotosRef = useRef<AdminPhoto[]>([]);
+  const collectionsRef = useRef<Record<string, PhotoCollection>>({});
+  const savedCollectionsRef = useRef<Record<string, PhotoCollection>>({});
+
+  const updatePhotos = (next: AdminPhoto[]) => {
+    photosRef.current = next;
+    setPhotos(next);
+  };
+
+  const updateCollections = (next: Record<string, PhotoCollection>) => {
+    collectionsRef.current = next;
+    setCollections(next);
+  };
+
+  const commitPhotos = async (mutate: (list: AdminPhoto[]) => AdminPhoto[]): Promise<boolean> => {
+    if (!loadedRef.current) return false;
+    updatePhotos(mutate(photosRef.current));
+    const written = photosRef.current;
+    const ok = await enqueueWrite('photos.json', buildMetaMap(written));
+    if (ok) savedPhotosRef.current = written;
+    else updatePhotos(savedPhotosRef.current);
+    return ok;
+  };
+
+  const commitCollections = async (mutate: (cols: Record<string, PhotoCollection>) => Record<string, PhotoCollection>): Promise<boolean> => {
+    if (!loadedRef.current) return false;
+    updateCollections(mutate(collectionsRef.current));
+    const written = collectionsRef.current;
+    const ok = await enqueueWrite('collections.json', written);
+    if (ok) savedCollectionsRef.current = written;
+    else updateCollections(savedCollectionsRef.current);
+    return ok;
+  };
+
   const loadData = useCallback(async () => {
     setLoading(true);
     setError(null);
+    loadedRef.current = false;
 
-    const [photosRes, metaData, collectionsData, camerasData, lensesData] = await Promise.all([
-      fetch('/api/admin/photos'),
-      readDataFile<Record<string, PhotoMeta>>('photos.json'),
-      readDataFile<Record<string, PhotoCollection>>('collections.json'),
-      readDataFile<ReferenceList>('cameras.json'),
-      readDataFile<ReferenceList>('lenses.json'),
-    ]);
+    try {
+      const [photosRes, metaRes, collectionsRes, camerasRes, lensesRes] = await Promise.all([
+        fetch('/api/admin/photos'),
+        readDataFile<Record<string, PhotoMeta>>('photos.json'),
+        readDataFile<Record<string, PhotoCollection>>('collections.json'),
+        readDataFile<ReferenceList>('cameras.json'),
+        readDataFile<ReferenceList>('lenses.json'),
+      ]);
 
-    if (!photosRes.ok) {
-      addToast('error', 'Failed to load photos from R2');
-      if (!collectionsData) {
-        setError('Failed to load photos and collections');
+      if (!photosRes.ok || !metaRes.ok || !collectionsRes.ok || !camerasRes.ok || !lensesRes.ok) {
+        setError('Could not read the data files. Editing is disabled until they load.');
+        return;
       }
+
+      const r2Photos = ((await photosRes.json()) as AdminPhotosResponse).photos;
+      const existingMeta = metaRes.data as Record<string, PhotoMeta>;
+      const collectionsData = collectionsRes.data as Record<string, PhotoCollection>;
+
+      const merged: AdminPhoto[] = r2Photos.map((p) => ({
+        key: p.key,
+        url: p.url,
+        size: p.size,
+        lastModified: p.lastModified,
+        meta: existingMeta[p.key] ?? null,
+      }));
+
+      loadedRef.current = true;
+
+      const needMeta = merged.filter((p) => !p.meta);
+      if (needMeta.length > 0) {
+        const synced: Record<string, PhotoMeta> = { ...existingMeta };
+        for (const p of needMeta) {
+          synced[p.key] = {
+            title: null,
+            tags: [],
+            featured: false,
+            forSale: false,
+          };
+        }
+        for (const p of merged) {
+          if (synced[p.key]) p.meta = synced[p.key];
+        }
+        await enqueueWrite('photos.json', synced);
+        addToast('info', `Found ${needMeta.length} new photo(s) — metadata synced`);
+      }
+
+      updatePhotos(merged);
+      savedPhotosRef.current = merged;
+      updateCollections(collectionsData);
+      savedCollectionsRef.current = collectionsData;
+      const camerasData = camerasRes.data as ReferenceList;
+      const lensesData = lensesRes.data as ReferenceList;
+      setCameras(Array.isArray(camerasData) ? camerasData : []);
+      setLenses(Array.isArray(lensesData) ? lensesData : []);
+    } catch {
+      setError('Failed to load photos and collections');
+    } finally {
+      setLoading(false);
     }
-
-    const r2Photos = photosRes.ok
-      ? ((await photosRes.json()) as AdminPhotosResponse).photos
-      : [];
-    const existingMeta: Record<string, PhotoMeta> = metaData;
-
-    const merged: AdminPhoto[] = r2Photos.map((p) => ({
-      key: p.key,
-      url: p.url,
-      size: p.size,
-      lastModified: p.lastModified,
-      meta: existingMeta[p.key] ?? null,
-    }));
-
-    const needMeta = merged.filter((p) => !p.meta);
-    if (needMeta.length > 0) {
-      for (const p of needMeta) {
-        existingMeta[p.key] = {
-          title: null,
-          tags: [],
-          featured: false,
-          forSale: false,
-        };
-      }
-      for (const p of merged) {
-        if (existingMeta[p.key]) p.meta = existingMeta[p.key];
-      }
-      await writeDataFile('photos.json', existingMeta);
-      addToast('info', `Found ${needMeta.length} new photo(s) — metadata synced`);
-    }
-
-    setPhotos(merged);
-    setCollections(collectionsData);
-    setCameras(Array.isArray(camerasData) ? camerasData : []);
-    setLenses(Array.isArray(lensesData) ? lensesData : []);
-    setLoading(false);
   }, [addToast]);
 
   useEffect(() => {
@@ -149,11 +214,9 @@ export default function AdminApp() {
   });
 
   const handleSaveMeta = async (key: string, data: Partial<PhotoMeta>) => {
-    const updated = photos.map((p) =>
-      p.key === key ? { ...p, meta: { ...p.meta, ...data } as PhotoMeta } : p
+    const ok = await commitPhotos((list) =>
+      list.map((p) => (p.key === key ? { ...p, meta: { ...p.meta, ...data } as PhotoMeta } : p))
     );
-    setPhotos(updated);
-    const ok = await writeDataFile('photos.json', buildMetaMap(updated));
     addToast(ok ? 'success' : 'error', ok ? 'Saved' : 'Failed to save metadata');
   };
 
@@ -167,33 +230,23 @@ export default function AdminApp() {
       return;
     }
 
-    const updated = photos.filter((p) => p.key !== key);
-    setPhotos(updated);
-
-    const updatedCollections: Record<string, PhotoCollection> = {};
-    for (const slug of Object.keys(collections)) {
-      const c = { ...collections[slug] };
-      c.photos = c.photos.filter((k) => k !== key);
-      updatedCollections[slug] = c;
-    }
-    setCollections(updatedCollections);
-
-    await Promise.all([
-      writeDataFile('photos.json', buildMetaMap(updated)),
-      writeDataFile('collections.json', updatedCollections),
+    const [photosOk, collectionsOk] = await Promise.all([
+      commitPhotos((list) => list.filter((p) => p.key !== key)),
+      commitCollections((cols) => withoutKeys(cols, [key])),
     ]);
+    if (!photosOk || !collectionsOk) {
+      addToast('error', 'Photo deleted from R2, but the local data could not be saved');
+    }
 
     setSelectedPhoto(null);
   };
 
   const handleSaveCollection = async (slug: string, data: PhotoCollection) => {
-    if (editingCollection === '__new__' && collections[slug]) {
+    if (editingCollection === '__new__' && collectionsRef.current[slug]) {
       addToast('error', 'A collection with this slug already exists');
       return;
     }
-    const updated = { ...collections, [slug]: data };
-    setCollections(updated);
-    const ok = await writeDataFile('collections.json', updated);
+    const ok = await commitCollections((cols) => ({ ...cols, [slug]: data }));
     addToast(ok ? 'success' : 'error', ok ? 'Collection saved' : 'Failed to save collection');
     setEditingCollection(null);
   };
@@ -201,35 +254,48 @@ export default function AdminApp() {
   const handleToggleCollection = async (slug: string, add: boolean) => {
     if (!selectedPhoto) return;
     const key = selectedPhoto.key;
-    const updated: Record<string, PhotoCollection> = {};
-    for (const s of Object.keys(collections)) {
-      updated[s] = { ...collections[s] };
-      if (s === slug) {
-        if (add && !updated[s].photos.includes(key)) {
-          updated[s].photos = [...updated[s].photos, key];
-        } else if (!add) {
-          updated[s].photos = updated[s].photos.filter((k) => k !== key);
+    const ok = await commitCollections((cols) => {
+      const updated: Record<string, PhotoCollection> = {};
+      for (const s of Object.keys(cols)) {
+        updated[s] = { ...cols[s] };
+        if (s === slug) {
+          if (add && !updated[s].photos.includes(key)) {
+            updated[s].photos = [...updated[s].photos, key];
+          } else if (!add) {
+            updated[s].photos = updated[s].photos.filter((k) => k !== key);
+          }
         }
       }
-    }
-    setCollections(updated);
-    await writeDataFile('collections.json', updated);
+      return updated;
+    });
+    if (!ok) addToast('error', 'Failed to update collection');
   };
 
   const handleDeleteCollection = async (slug: string) => {
     if (slug === activeCollection) setActiveCollection(null);
-    const updated: Record<string, PhotoCollection> = {};
-    for (const key of Object.keys(collections)) {
-      if (key !== slug) updated[key] = collections[key];
-    }
-    setCollections(updated);
-    await writeDataFile('collections.json', updated);
+    const ok = await commitCollections((cols) => {
+      const updated: Record<string, PhotoCollection> = {};
+      for (const key of Object.keys(cols)) {
+        if (key !== slug) updated[key] = cols[key];
+      }
+      return updated;
+    });
+    if (!ok) addToast('error', 'Failed to delete collection');
   };
 
   const handleSaveReferenceList = async (list: 'cameras' | 'lenses', data: ReferenceList) => {
+    const previous = list === 'cameras' ? cameras : lenses;
+    if (!loadedRef.current) {
+      addToast('error', `Failed to save ${list}`);
+      return;
+    }
     if (list === 'cameras') setCameras(data);
     else setLenses(data);
-    const ok = await writeDataFile(`${list}.json`, data);
+    const ok = await enqueueWrite(`${list}.json`, data);
+    if (!ok) {
+      if (list === 'cameras') setCameras(previous);
+      else setLenses(previous);
+    }
     addToast(ok ? 'success' : 'error', ok ? `${list} saved` : `Failed to save ${list}`);
   };
 
@@ -245,11 +311,9 @@ export default function AdminApp() {
   const handleClearSelection = () => setSelectedKeys(new Set());
 
   const handleBatchApply = async (data: Partial<PhotoMeta>) => {
-    const updated = photos.map((p) =>
-      selectedKeys.has(p.key) ? { ...p, meta: { ...p.meta, ...data } as PhotoMeta } : p
+    const ok = await commitPhotos((list) =>
+      list.map((p) => (selectedKeys.has(p.key) ? { ...p, meta: { ...p.meta, ...data } as PhotoMeta } : p))
     );
-    setPhotos(updated);
-    const ok = await writeDataFile('photos.json', buildMetaMap(updated));
     addToast(ok ? 'success' : 'error', ok ? 'Batch update applied' : 'Failed to apply batch update');
     setSelectedKeys(new Set());
     setBatchEditorOpen(false);
@@ -273,26 +337,17 @@ export default function AdminApp() {
       else failed.push(keys[i]);
     });
 
-    const remaining = photos.filter((p) => !succeeded.includes(p.key));
-    setPhotos(remaining);
-
-    const updatedCollections: Record<string, PhotoCollection> = {};
-    for (const slug of Object.keys(collections)) {
-      const c = { ...collections[slug] };
-      c.photos = c.photos.filter((k) => !succeeded.includes(k));
-      updatedCollections[slug] = c;
-    }
-    setCollections(updatedCollections);
-
-    await Promise.all([
-      writeDataFile('photos.json', buildMetaMap(remaining)),
-      writeDataFile('collections.json', updatedCollections),
+    const [photosOk, collectionsOk] = await Promise.all([
+      commitPhotos((list) => list.filter((p) => !succeeded.includes(p.key))),
+      commitCollections((cols) => withoutKeys(cols, succeeded)),
     ]);
 
     setSelectedKeys(new Set());
     setBatchEditorOpen(false);
 
-    if (failed.length === 0) {
+    if (!photosOk || !collectionsOk) {
+      addToast('error', 'Photos were deleted from R2, but the local data could not be saved');
+    } else if (failed.length === 0) {
       addToast('success', `Deleted ${succeeded.length} photo${succeeded.length !== 1 ? 's' : ''}`);
     } else {
       addToast('error', `Deleted ${succeeded.length}, failed ${failed.length}`);
@@ -302,16 +357,16 @@ export default function AdminApp() {
   const handleSaveTagMembers = async (tag: string, addedKeys: string[], removedKeys: string[]) => {
     const added = new Set(addedKeys);
     const removed = new Set(removedKeys);
-    const updated = photos.map((p) => {
-      if (!added.has(p.key) && !removed.has(p.key)) return p;
-      const currentTags = p.meta?.tags ?? [];
-      const tags = added.has(p.key)
-        ? currentTags.includes(tag) ? currentTags : [...currentTags, tag]
-        : currentTags.filter((t) => t !== tag);
-      return { ...p, meta: { ...p.meta, tags } as PhotoMeta };
-    });
-    setPhotos(updated);
-    const ok = await writeDataFile('photos.json', buildMetaMap(updated));
+    const ok = await commitPhotos((list) =>
+      list.map((p) => {
+        if (!added.has(p.key) && !removed.has(p.key)) return p;
+        const currentTags = p.meta?.tags ?? [];
+        const tags = added.has(p.key)
+          ? currentTags.includes(tag) ? currentTags : [...currentTags, tag]
+          : currentTags.filter((t) => t !== tag);
+        return { ...p, meta: { ...p.meta, tags } as PhotoMeta };
+      })
+    );
     const addedMsg = addedKeys.length ? `Added ${addedKeys.length} photo${addedKeys.length !== 1 ? 's' : ''} to "${tag}"` : '';
     const removedMsg = removedKeys.length ? `Removed ${removedKeys.length} photo${removedKeys.length !== 1 ? 's' : ''} from "${tag}"` : '';
     addToast(ok ? 'success' : 'error', ok ? [addedMsg, removedMsg].filter(Boolean).join(', ') || 'No changes' : 'Failed to update tags');
@@ -321,13 +376,13 @@ export default function AdminApp() {
   const handleRemoveTagFromSelected = async () => {
     if (!activeTag) return;
     const keys = Array.from(selectedKeys);
-    const updated = photos.map((p) =>
-      keys.includes(p.key)
-        ? { ...p, meta: { ...p.meta, tags: (p.meta?.tags ?? []).filter((t) => t !== activeTag) } as PhotoMeta }
-        : p
+    const ok = await commitPhotos((list) =>
+      list.map((p) =>
+        keys.includes(p.key)
+          ? { ...p, meta: { ...p.meta, tags: (p.meta?.tags ?? []).filter((t) => t !== activeTag) } as PhotoMeta }
+          : p
+      )
     );
-    setPhotos(updated);
-    const ok = await writeDataFile('photos.json', buildMetaMap(updated));
     addToast(ok ? 'success' : 'error', ok ? `Removed "${activeTag}" from ${keys.length} photo${keys.length !== 1 ? 's' : ''}` : 'Failed to update tags');
     setSelectedKeys(new Set());
   };
@@ -343,30 +398,30 @@ export default function AdminApp() {
       addToast('error', `A tag named "${name}" already exists`);
       return false;
     }
-    const updated = photos.map((p) => {
-      const current = p.meta?.tags ?? [];
-      if (!current.includes(oldName)) return p;
-      return { ...p, meta: { ...p.meta, tags: current.map((t) => (t === oldName ? name : t)) } as PhotoMeta };
-    });
-    setPhotos(updated);
-    const ok = await writeDataFile('photos.json', buildMetaMap(updated));
+    const ok = await commitPhotos((list) =>
+      list.map((p) => {
+        const current = p.meta?.tags ?? [];
+        if (!current.includes(oldName)) return p;
+        return { ...p, meta: { ...p.meta, tags: current.map((t) => (t === oldName ? name : t)) } as PhotoMeta };
+      })
+    );
     addToast(ok ? 'success' : 'error', ok ? `Renamed "${oldName}" to "${name}"` : 'Failed to rename tag');
-    if (activeTag === oldName) setActiveTag(name);
+    if (ok && activeTag === oldName) setActiveTag(name);
     return ok;
   };
 
   const handleDeleteTag = async (name: string) => {
     const count = photos.filter((p) => p.meta?.tags?.includes(name)).length;
     if (!window.confirm(`Delete tag "${name}" from ${count} photo${count !== 1 ? 's' : ''}?`)) return;
-    const updated = photos.map((p) => {
-      const current = p.meta?.tags ?? [];
-      if (!current.includes(name)) return p;
-      return { ...p, meta: { ...p.meta, tags: current.filter((t) => t !== name) } as PhotoMeta };
-    });
-    setPhotos(updated);
-    const ok = await writeDataFile('photos.json', buildMetaMap(updated));
+    const ok = await commitPhotos((list) =>
+      list.map((p) => {
+        const current = p.meta?.tags ?? [];
+        if (!current.includes(name)) return p;
+        return { ...p, meta: { ...p.meta, tags: current.filter((t) => t !== name) } as PhotoMeta };
+      })
+    );
     addToast(ok ? 'success' : 'error', ok ? `Deleted tag "${name}"` : 'Failed to delete tag');
-    if (activeTag === name) setActiveTag(null);
+    if (ok && activeTag === name) setActiveTag(null);
   };
 
   const handleDownloadBackup = async () => {

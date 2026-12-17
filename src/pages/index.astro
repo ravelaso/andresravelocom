@@ -7,7 +7,7 @@ export const prerender = false;
 ---
 
 <Layout title="Andres Ravelo — Photography" showFooter={false}>
-    <NavBar client:only="react" />
+    <NavBar client:only="react" transition:persist />
     <main class="h-screen overflow-hidden">
         <HomeCarousel client:only="react" count={8} galleryHref="/gallery" />
     </main>

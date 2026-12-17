@@ -38,7 +38,7 @@ const images = Object.values(imageModules).map((mod) => mod.default);
 ---
 
 <Layout title="Expose Film — Andres Ravelo">
-    <NavBar client:only="react" />
+    <NavBar client:only="react" transition:persist />
 
     <main>
         <FilmStrip class="mt-8 md:mt-14" />

@@ -82,7 +82,7 @@ const NavBar: React.FC = () => {
                             href="https://www.instagram.com/serdnaolevar/"
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="hidden md:inline-flex text-muted hover:text-paper transition-colors p-2"
+                            className="inline-flex text-muted hover:text-paper transition-colors p-2"
                             aria-label="Instagram"
                         >
                             <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">

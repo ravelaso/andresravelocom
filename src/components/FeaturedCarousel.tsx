@@ -1,12 +1,16 @@
 import React from 'react';
 import type { GalleryImage } from '@/lib/useGallery';
+import { PHOTO_MORPH_NAME } from './PhotoCard';
 
 interface FeaturedCarouselProps {
   images: GalleryImage[];
-  onImageClick: (image: GalleryImage) => void;
+  morphId: string | null;
+  onImageClick: (image: GalleryImage, originId: string) => void;
 }
 
-const FeaturedCarousel: React.FC<FeaturedCarouselProps> = ({ images, onImageClick }) => {
+const originIdOf = (img: GalleryImage) => `featured:${img.key}`;
+
+const FeaturedCarousel: React.FC<FeaturedCarouselProps> = ({ images, morphId, onImageClick }) => {
   return (
     <div className="px-5 pt-5">
       <h2 className="text-[11px] tracking-[0.3em] uppercase text-muted mb-3">
@@ -19,10 +23,17 @@ const FeaturedCarousel: React.FC<FeaturedCarouselProps> = ({ images, onImageClic
         {images.map((img) => (
           <button
             key={img.key}
-            onClick={() => onImageClick(img)}
+            onClick={() => onImageClick(img, originIdOf(img))}
             className="snap-start shrink-0 w-48 group cursor-pointer text-left"
           >
-            <div className="overflow-hidden aspect-[3/2] bg-surface-2">
+            <div
+              className="overflow-hidden aspect-[3/2] bg-surface-2"
+              style={
+                morphId === originIdOf(img)
+                  ? ({ viewTransitionName: PHOTO_MORPH_NAME } as React.CSSProperties)
+                  : undefined
+              }
+            >
               <img
                 src={img.url}
                 alt={img.title}

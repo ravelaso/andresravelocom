@@ -1,0 +1,25 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import NavBar from "@/components/NavBar";
+import PhotoGallery from "@/components/PhotoGallery";
+import type { ApiResponseData } from "@/lib/useGallery";
+
+export const prerender = false;
+
+const initialData: ApiResponseData = {
+    images: [],
+    hasMore: false,
+    cursor: null,
+    total: 0,
+    tags: [],
+    collections: [],
+    featured: [],
+};
+
+const key = Astro.params.key ?? '';
+---
+
+<Layout title="Gallery — Andres Ravelo">
+    <NavBar client:only="react" transition:persist />
+    <PhotoGallery client:only="react" initialData={initialData} initialSelectedKey={key} />
+</Layout>
