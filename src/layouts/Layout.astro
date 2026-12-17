@@ -3,9 +3,10 @@ import '../styles/global.css'
 
 export interface Props {
 	title?: string;
+	showFooter?: boolean;
 }
 
-const { title = 'Andres Ravelo — Film Photography' } = Astro.props;
+const { title = 'Andres Ravelo — Film Photography', showFooter = true } = Astro.props;
 ---
 <!doctype html>
 <html lang="en">
@@ -16,11 +17,13 @@ const { title = 'Andres Ravelo — Film Photography' } = Astro.props;
 		<meta name="generator" content={Astro.generator} />
 		<title>{title}</title>
 	</head>
-    <body class="bg-ink text-body min-h-screen flex flex-col">
+    <body class="bg-ink text-body min-h-screen flex flex-col antialiased">
 		<slot />
-		<footer class="mt-auto py-8 text-center">
-			<p class="text-faint text-xs tracking-wider uppercase">&copy; 2026 Andres Ravelo</p>
-		</footer>
+		{showFooter && (
+			<footer class="mt-auto py-12 text-center">
+				<p class="text-faint text-[11px] tracking-[0.25em] uppercase">&copy; 2026 Andres Ravelo</p>
+			</footer>
+		)}
 	</body>
 </html>
 

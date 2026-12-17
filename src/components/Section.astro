@@ -18,12 +18,12 @@ const {
 } = Astro.props;
 ---
 
-<section class:list={["py-48", className]}>
+<section class:list={["py-24 md:py-32", className]}>
   <div class={headerClass}>
     {eyebrow && (
-      <p class="text-xs tracking-[0.25em] uppercase text-muted mb-4">{eyebrow}</p>
+      <p class="text-[11px] tracking-[0.3em] uppercase text-muted mb-4">{eyebrow}</p>
     )}
-    <h2 class="text-5xl md:text-6xl font-bold text-paper mb-4">{title}</h2>
+    <h2 class="text-4xl md:text-5xl font-serif font-light text-paper mb-4">{title}</h2>
     {description && <p class:list={[descriptionClass]}>{description}</p>}
     <slot name="header" />
   </div>

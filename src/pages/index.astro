@@ -1,46 +1,14 @@
 ---
 import Layout from "@/layouts/Layout.astro";
 import NavBar from "@/components/NavBar";
-import Hero from "@/components/Hero.astro";
-import FilmStrip from "@/components/FilmStrip.astro";
-import RecentImages from "@/components/RecentImages.astro";
-import ExposeFilmSection from "@/components/ExposeFilmSection.astro";
-import ContactSection from "@/components/ContactSection.astro";
-import InstagramLink from "@/components/InstagramLink.astro";
-import { getCollection } from "astro:content";
+import HomeCarousel from "@/components/HomeCarousel";
 
 export const prerender = false;
-
-const aboutContent = await getCollection(
-    "photography",
-    (entry) => entry.data.type === "about",
-);
-const about = aboutContent[0];
 ---
 
-<Layout title="Andres Ravelo — Film Photography">
+<Layout title="Andres Ravelo — Photography" showFooter={false}>
     <NavBar client:only="react" />
-    <main>
-        <FilmStrip class="mt-8 md:mt-14" />
-
-        <Hero
-            eyebrow="Andres Ravelo"
-            title={about.data.title}
-            description={about.data.description}
-        >
-            <InstagramLink />
-        </Hero>
-
-        <FilmStrip />
-
-        <RecentImages />
-
-        <FilmStrip />
-
-        <ExposeFilmSection />
-
-        <FilmStrip />
-
-        <ContactSection />
+    <main class="h-screen overflow-hidden">
+        <HomeCarousel client:only="react" count={8} galleryHref="/gallery" />
     </main>
 </Layout>

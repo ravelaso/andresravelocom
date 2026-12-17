@@ -32,7 +32,7 @@ export default function TagManager({ tags, activeTag, onSelect, onRename, onDele
   return (
     <div>
       <div className="flex items-center justify-between mb-3">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-500">Tags</h3>
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-faint">Tags</h3>
       </div>
 
       <div className="space-y-1">
@@ -52,30 +52,30 @@ export default function TagManager({ tags, activeTag, onSelect, onRename, onDele
                 }}
                 onBlur={cancelEdit}
                 autoFocus
-                className="w-full bg-neutral-800 border border-blue-500 rounded-lg px-3 py-2 text-sm text-white"
+                className="w-full bg-ink-2 border border-paper rounded-sm px-3 py-2 text-sm text-paper"
               />
             );
           }
           return (
             <div
               key={name}
-              className={`group flex items-center justify-between px-3 py-2 rounded-lg transition-colors ${
-                isActive ? 'bg-white/10' : 'hover:bg-white/5'
+              className={`group flex items-center justify-between px-3 py-2 rounded-sm transition-colors ${
+                isActive ? 'bg-paper/10' : 'hover:bg-paper/5'
               }`}
             >
               <button
                 onClick={() => onSelect(name)}
                 className={`text-sm truncate flex-1 text-left ${
-                  isActive ? 'text-white font-medium' : 'text-gray-400 hover:text-white'
+                  isActive ? 'text-white font-medium' : 'text-muted hover:text-paper'
                 }`}
               >
                 {name}
-                <span className="text-xs ml-2 text-gray-600">{count}</span>
+                <span className="text-xs ml-2 text-faint">{count}</span>
               </button>
               <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                 <button
                   onClick={(e) => { e.stopPropagation(); startEdit(name); }}
-                  className="text-gray-500 hover:text-white p-1"
+                  className="text-faint hover:text-white p-1"
                   title="Rename tag"
                 >
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -84,7 +84,7 @@ export default function TagManager({ tags, activeTag, onSelect, onRename, onDele
                 </button>
                 <button
                   onClick={(e) => { e.stopPropagation(); onDelete(name); }}
-                  className="text-gray-600 hover:text-red-400 p-1"
+                  className="text-faint hover:text-red-400 p-1"
                   title="Delete tag"
                 >
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -97,7 +97,7 @@ export default function TagManager({ tags, activeTag, onSelect, onRename, onDele
         })}
 
         {tags.length === 0 && (
-          <p className="text-xs text-gray-600 px-3">No tags yet — add tags to photos</p>
+          <p className="text-xs text-faint px-3">No tags yet — add tags to photos</p>
         )}
       </div>
     </div>

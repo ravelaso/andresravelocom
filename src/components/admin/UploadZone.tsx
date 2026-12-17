@@ -56,21 +56,21 @@ export default function UploadZone({ onDone, onClose }: UploadZoneProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center">
-      <div className="bg-neutral-900 rounded-2xl w-full max-w-lg border border-gray-800">
-        <div className="px-6 py-4 border-b border-gray-800 flex items-center justify-between">
+    <div className="fixed inset-0 z-50 bg-ink/70 flex items-center justify-center">
+      <div className="bg-ink rounded-sm w-full max-w-lg border border-line">
+        <div className="px-6 py-4 border-b border-line flex items-center justify-between">
           <h2 className="font-semibold">Upload Photos</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-white text-xl leading-none">&times;</button>
+          <button onClick={onClose} className="text-muted hover:text-paper text-xl leading-none">&times;</button>
         </div>
 
         <div className="p-6 space-y-4">
           <div
             onDrop={handleDrop}
             onDragOver={(e) => e.preventDefault()}
-            className="border-2 border-dashed border-gray-700 rounded-xl p-8 text-center cursor-pointer hover:border-gray-500 transition-colors"
+            className="border-2 border-dashed border-gray-700 rounded-sm p-8 text-center cursor-pointer hover:border-gray-500 transition-colors"
             onClick={() => inputRef.current?.click()}
           >
-            <p className="text-gray-400">Drop images here or click to select</p>
+            <p className="text-muted">Drop images here or click to select</p>
             <input
               ref={inputRef}
               type="file"
@@ -83,9 +83,9 @@ export default function UploadZone({ onDone, onClose }: UploadZoneProps) {
 
           {files.length > 0 && (
             <div className="space-y-2">
-              <p className="text-sm text-gray-400">{files.length} file(s) selected</p>
+              <p className="text-sm text-muted">{files.length} file(s) selected</p>
               {files.map((f, i) => (
-                <div key={i} className="flex items-center justify-between text-sm bg-neutral-800 rounded-lg px-3 py-2">
+                <div key={i} className="flex items-center justify-between text-sm bg-ink-2 rounded-sm px-3 py-2">
                   <span className="truncate">{f.name}</span>
                   <button onClick={() => removeFile(i)} className="text-red-400 hover:text-red-300 ml-2">&times;</button>
                 </div>
@@ -93,7 +93,7 @@ export default function UploadZone({ onDone, onClose }: UploadZoneProps) {
               <button
                 onClick={handleUpload}
                 disabled={uploading}
-                className="w-full px-4 py-2 bg-white text-black rounded-lg font-medium hover:bg-gray-200 disabled:opacity-50 transition-colors"
+                className="w-full px-4 py-2 bg-paper text-ink rounded-sm font-medium hover:opacity-90 disabled:opacity-50 transition-colors"
               >
                 {uploading ? 'Uploading...' : `Upload ${files.length} file(s)`}
               </button>
@@ -110,7 +110,7 @@ export default function UploadZone({ onDone, onClose }: UploadZoneProps) {
               ))}
               <button
                 onClick={onDone}
-                className="w-full px-4 py-2 bg-neutral-700 text-white rounded-lg text-sm hover:bg-neutral-600 transition-colors"
+                className="w-full px-4 py-2 bg-surface-2 text-paper rounded-sm text-sm hover:bg-surface transition-colors"
               >
                 Done
               </button>

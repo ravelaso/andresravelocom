@@ -19,7 +19,7 @@ import InstagramLink from './InstagramLink.astro';
           id="name"
           name="name"
           required
-          class="w-full px-4 py-3 bg-ink-2 border border-line rounded-xl text-paper placeholder-faint focus:outline-none focus:ring-2 focus:ring-amber/20 focus:border-amber/50 transition"
+          class="w-full px-4 py-3 bg-ink-2 border border-line rounded-sm text-paper placeholder-faint focus:outline-none focus:border-paper/60 transition"
           placeholder="Your name"
         />
       </div>
@@ -33,7 +33,7 @@ import InstagramLink from './InstagramLink.astro';
           id="email"
           name="email"
           required
-          class="w-full px-4 py-3 bg-ink-2 border border-line rounded-xl text-paper placeholder-faint focus:outline-none focus:ring-2 focus:ring-amber/20 focus:border-amber/50 transition"
+          class="w-full px-4 py-3 bg-ink-2 border border-line rounded-sm text-paper placeholder-faint focus:outline-none focus:border-paper/60 transition"
           placeholder="you@example.com"
         />
       </div>
@@ -47,7 +47,7 @@ import InstagramLink from './InstagramLink.astro';
           name="message"
           rows={5}
           required
-          class="w-full px-4 py-3 bg-ink-2 border border-line rounded-xl text-paper placeholder-faint focus:outline-none focus:ring-2 focus:ring-amber/20 focus:border-amber/50 transition resize-none"
+          class="w-full px-4 py-3 bg-ink-2 border border-line rounded-sm text-paper placeholder-faint focus:outline-none focus:border-paper/60 transition resize-none"
           placeholder="Tell me about your project..."
         ></textarea>
       </div>
@@ -57,7 +57,7 @@ import InstagramLink from './InstagramLink.astro';
       <button
         type="submit"
         id="submit-btn"
-        class="w-full py-3 px-6 bg-paper text-ink font-semibold rounded-xl hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed"
+        class="w-full py-3 px-6 bg-paper text-ink font-medium tracking-[0.15em] uppercase text-sm rounded-sm hover:opacity-90 transition disabled:opacity-50 disabled:cursor-not-allowed"
       >
         Send Message
       </button>
