@@ -5,8 +5,8 @@ interface __BaseEnv_Env {
 	PHOTOGRAPHY: R2Bucket;
 	ASSETS: Fetcher;
 	CONTACT_EMAIL: string;
-	PUBLIC_TURNSTILE_SITE_KEY: string;
 	RESEND_API_KEY: string;
+	TURNSTILE_HOSTNAMES: string;
 	TURNSTILE_SECRET_KEY: string;
 }
 declare namespace Cloudflare {
@@ -17,7 +17,7 @@ type StringifyValues<EnvType extends Record<string, unknown>> = {
 	[Binding in keyof EnvType]: EnvType[Binding] extends string ? EnvType[Binding] : string;
 };
 declare namespace NodeJS {
-	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "CONTACT_EMAIL" | "PUBLIC_TURNSTILE_SITE_KEY" | "RESEND_API_KEY" | "TURNSTILE_SECRET_KEY">> {}
+	interface ProcessEnv extends StringifyValues<Pick<Cloudflare.Env, "CONTACT_EMAIL" | "RESEND_API_KEY" | "TURNSTILE_HOSTNAMES" | "TURNSTILE_SECRET_KEY">> {}
 }
 
 // Begin runtime types
