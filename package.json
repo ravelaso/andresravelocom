@@ -1,34 +1,36 @@
 {
-	"name": "andresravelocom",
-	"type": "module",
-	"version": "1.1.0",
-	"scripts": {
-		"dev": "astro dev --env development",
-		"build": "astro build",
-		"preview": "astro build && wrangler",
-		"astro": "astro",
-		"deploy": "astro build && wrangler deploy",
-		"photos:sync": "tsx scripts/photos-sync.ts",
-		"cf-typegen": "wrangler types"
-	},
-	"dependencies": {
-		"@astrojs/check": "^0.9.12",
-		"@astrojs/cloudflare": "^15.0.0",
-		"@astrojs/react": "^7.1.10",
-		"@tailwindcss/vite": "^4.1.11",
-		"@types/react": "^19.1.9",
-		"@types/react-dom": "^19.1.7",
-		"astro": "^7.5.2",
-		"cf": "^1.1.0",
-		"react": "^19.1.1",
-		"react-dom": "^19.1.1",
-		"tailwindcss": "^4.1.11",
-		"typescript": "^5.9.3"
-	},
-	"devDependencies": {
-		"@tailwindcss/typography": "^0.5.16",
-		"@types/node": "^24.2.0",
-		"tsx": "^4.23.1",
-		"wrangler": "^4.28.0"
-	}
+  "name": "andresravelocom",
+  "type": "module",
+  "version": "1.1.0",
+  "scripts": {
+    "dev": "astro dev --env development",
+    "build": "astro build",
+    "preview": "astro build && wrangler",
+    "astro": "astro",
+    "deploy": "astro build && wrangler deploy",
+    "photos:sync": "tsx scripts/photos-sync.ts",
+    "cf-typegen": "wrangler types",
+    "generate-types": "cf workers types"
+  },
+  "dependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@astrojs/cloudflare": "^15.0.0",
+    "@astrojs/react": "^7.1.10",
+    "@tailwindcss/vite": "^4.1.11",
+    "@types/react": "^19.1.9",
+    "@types/react-dom": "^19.1.7",
+    "astro": "^7.5.2",
+    "cf": "^1.1.0",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "tailwindcss": "^4.1.11",
+    "typescript": "^5.9.3"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.0.0",
+    "@tailwindcss/typography": "^0.5.16",
+    "@types/node": "^24.2.0",
+    "tsx": "^4.23.1",
+    "wrangler": "^4.28.0"
+  }
 }
