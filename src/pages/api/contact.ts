@@ -17,6 +17,20 @@ export const POST: APIRoute = async ({ request }) => {
 
         // Canonical server-side Turnstile validation. Tokens are single-use;
         // a replayed token is rejected with timeout-or-duplicate.
+        const expectedHostnames = new Set(
+            (env.TURNSTILE_HOSTNAMES ?? "")
+                .split(",")
+                .map((hostname) => hostname.trim())
+                .filter(Boolean)
+        );
+
+        if (token.length > 2048 || expectedHostnames.size === 0) {
+            return new Response(JSON.stringify({ error: "Verification failed. Please try again." }), {
+                status: 403,
+                headers: { "Content-Type": "application/json" },
+            });
+        }
+
         let turnstileResult: TurnstileResult;
         try {
             const clientIp =
@@ -50,8 +64,12 @@ export const POST: APIRoute = async ({ request }) => {
             });
         }
 
-        if (!turnstileResult.success) {
-            console.error("Turnstile validation failed:", turnstileResult["error-codes"]);
+        if (
+            !turnstileResult.success ||
+            turnstileResult.action !== "contact-form" ||
+            !expectedHostnames.has(turnstileResult.hostname ?? "")
+        ) {
+            console.error("Turnstile validation failed:", turnstileResult["error-codes"], turnstileResult.action, turnstileResult.hostname);
             return new Response(JSON.stringify({ error: "Verification failed. Please try again." }), {
                 status: 403,
                 headers: { "Content-Type": "application/json" },
