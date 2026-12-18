@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useGallery, type GalleryImage } from '@/lib/useGallery';
 import type { ApiResponseData } from '@/lib/useGallery';
 import PhotoFilter from './PhotoFilter';
-import FeaturedCarousel from './FeaturedCarousel';
+
 import MasonryGrid from './MasonryGrid';
 import { usePhotoViewer } from './PhotoViewer';
 
@@ -82,15 +82,6 @@ const PhotoGallery: React.FC<PhotoGalleryProps> = ({ initialData }) => {
               variant="collapsible"
             />
           </div>
-
-          {/* Featured carousel */}
-          {!hasFilters && featuredPhotos.length > 0 && (
-            <FeaturedCarousel
-              images={featuredPhotos}
-              morphId={viewer.morphId}
-              onImageClick={openModal}
-            />
-          )}
 
           <MasonryGrid images={images} morphId={viewer.morphId} onImageClick={openModal} />
         </div>
