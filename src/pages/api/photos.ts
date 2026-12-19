@@ -105,7 +105,6 @@ export const GET: APIRoute = async ({ url }) => {
 
         const featuredPhotos = filteredPhotos
             .filter(p => metadataMap.get(p.key)?.featured)
-            .slice(0, 20)
             .map(enrich);
 
         const totalPhotos = filteredPhotos.length;

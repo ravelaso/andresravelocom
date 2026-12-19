@@ -150,7 +150,7 @@ const NavBar: React.FC = () => {
                 </div>
             </div>
 
-            <div className="h-16" />
+            <div className="h-16 shrink-0" />
         </>
     );
 };
