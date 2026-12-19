@@ -8,20 +8,17 @@ interface HomeCarouselProps {
   galleryHref?: string;
 }
 
-// Each tile sits in a fixed slot sized to the active card, so the scroll targets never move.
-// The card inside is a real 3:2 box that animates its own height/width (no scale, no crop).
-const cardHeight = (isActive: boolean) =>
-  `min(${isActive ? 'var(--active-h)' : 'var(--h)'}, calc(var(--maxw) / 1.5))`;
+// Mobile (<750px) switches to a vertical list. Keep in sync with the CSS media query below.
+const isMobile = () => window.matchMedia('(max-width: 749px)').matches;
 
-const slotStyle: React.CSSProperties = {
-  width: 'min(var(--maxw), calc(var(--active-h) * 1.5))',
-  height: 'min(var(--active-h), calc(var(--maxw) / 1.5))',
+const centerOf = (el: HTMLElement, vertical: boolean) => {
+  const r = el.getBoundingClientRect();
+  return vertical ? r.top + r.height / 2 : r.left + r.width / 2;
 };
 
-const cardStyle = (isActive: boolean): React.CSSProperties => ({
-  height: cardHeight(isActive),
-  width: `min(var(--maxw), calc(${cardHeight(isActive)} * 1.5))`,
-});
+const scrollToCard = (el: HTMLElement | null | undefined, behavior: ScrollBehavior) => {
+  el?.scrollIntoView({ behavior, block: isMobile() ? 'center' : 'nearest', inline: 'center' });
+};
 
 const HomeCarousel: React.FC<HomeCarouselProps> = ({ count = 8, galleryHref = '/gallery' }) => {
   const [images, setImages] = useState<GalleryImage[]>([]);
@@ -55,7 +52,7 @@ const HomeCarousel: React.FC<HomeCarouselProps> = ({ count = 8, galleryHref = '/
     };
   }, []);
 
-  // Mouse drag: free movement while held, then snap to the nearest card on release.
+  // Mouse drag (desktop only): free movement while held, then snap to the nearest card on release.
   // Window-level listeners are used instead of pointer capture, because capture
   // would retarget the click that opens the viewer.
   useEffect(() => {
@@ -78,14 +75,12 @@ const HomeCarousel: React.FC<HomeCarouselProps> = ({ count = 8, galleryHref = '/
       track.style.userSelect = '';
       if (!d.moved) return;
 
-      const trackRect = track.getBoundingClientRect();
-      const center = trackRect.left + trackRect.width / 2;
+      const center = centerOf(track, false);
       let bestEl: HTMLDivElement | null = null;
       let bestDist = Infinity;
       for (const el of itemRefs.current) {
         if (!el) continue;
-        const r = el.getBoundingClientRect();
-        const dist = Math.abs(r.left + r.width / 2 - center);
+        const dist = Math.abs(centerOf(el, false) - center);
         if (dist < bestDist) {
           bestDist = dist;
           bestEl = el;
@@ -106,7 +101,7 @@ const HomeCarousel: React.FC<HomeCarouselProps> = ({ count = 8, galleryHref = '/
 
   const onTrackPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     const track = trackRef.current;
-    if (!track || e.pointerType !== 'mouse' || e.button !== 0) return;
+    if (!track || isMobile() || e.pointerType !== 'mouse' || e.button !== 0) return;
     dragRef.current = { active: true, startX: e.clientX, startScroll: track.scrollLeft, moved: false };
     track.style.scrollSnapType = 'none';
     track.style.cursor = 'grabbing';
@@ -127,22 +122,19 @@ const HomeCarousel: React.FC<HomeCarouselProps> = ({ count = 8, galleryHref = '/
     if (!track || images.length === 0) return;
 
     // Center the first tile initially so the highlight matches the first image.
-    const first = itemRefs.current[0];
-    if (first) first.scrollIntoView({ behavior: 'instant', block: 'nearest', inline: 'center' });
+    scrollToCard(itemRefs.current[0], 'instant');
 
     let raf = 0;
     const updateActive = () => {
       const t = trackRef.current;
       if (!t) return;
-      const trackRect = t.getBoundingClientRect();
-      const center = trackRect.left + trackRect.width / 2;
+      const vertical = isMobile();
+      const center = centerOf(t, vertical);
       let best = 0;
       let bestDist = Infinity;
       itemRefs.current.forEach((el, i) => {
         if (!el) return;
-        const r = el.getBoundingClientRect();
-        const c = r.left + r.width / 2;
-        const d = Math.abs(c - center);
+        const d = Math.abs(centerOf(el, vertical) - center);
         if (d < bestDist) {
           bestDist = d;
           best = i;
@@ -164,9 +156,9 @@ const HomeCarousel: React.FC<HomeCarouselProps> = ({ count = 8, galleryHref = '/
     };
   }, [images]);
 
-  // Vertical wheel moves one card per gesture. React's onWheel is passive, so a native
-  // listener is needed to call preventDefault. A lock holds until wheel events go quiet,
-  // so a trackpad flick doesn't skip several cards.
+  // Vertical wheel moves one card per gesture (desktop only; mobile scrolls natively).
+  // React's onWheel is passive, so a native listener is needed to call preventDefault.
+  // A lock holds until wheel events go quiet, so a trackpad flick doesn't skip several cards.
   useEffect(() => {
     const track = trackRef.current;
     if (!track) return;
@@ -174,6 +166,7 @@ const HomeCarousel: React.FC<HomeCarouselProps> = ({ count = 8, galleryHref = '/
     let idleTimer = 0;
 
     const onWheel = (e: WheelEvent) => {
+      if (isMobile()) return;
       if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
 
       clearTimeout(idleTimer);
@@ -185,7 +178,7 @@ const HomeCarousel: React.FC<HomeCarouselProps> = ({ count = 8, galleryHref = '/
       e.preventDefault();
       if (locked) return;
       locked = true;
-      itemRefs.current[next]?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+      scrollToCard(itemRefs.current[next], 'smooth');
     };
 
     track.addEventListener('wheel', onWheel, { passive: false });
@@ -197,16 +190,16 @@ const HomeCarousel: React.FC<HomeCarouselProps> = ({ count = 8, galleryHref = '/
 
   const goPrev = () => {
     if (active <= 0) return;
-    itemRefs.current[active - 1]?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    scrollToCard(itemRefs.current[active - 1], 'smooth');
   };
 
   const goNext = () => {
     if (active >= images.length - 1) return;
-    itemRefs.current[active + 1]?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    scrollToCard(itemRefs.current[active + 1], 'smooth');
   };
 
   const galleryLink = (
-    <div className="mt-12 text-center min-h-[2em] px-6">
+    <div className="home-footer text-center min-h-[2em] px-6">
       <a
         href={galleryHref}
         className="mt-8 inline-flex items-center gap-2 text-[11px] tracking-[0.3em] uppercase text-muted hover:text-paper transition-colors"
@@ -217,20 +210,73 @@ const HomeCarousel: React.FC<HomeCarouselProps> = ({ count = 8, galleryHref = '/
     </div>
   );
 
+  const styles = (
+    <style>{`
+      .home-carousel { --h: 46vh; --active-h: 70vh; --maxw: 70vw; height: 100vh; padding-top: 4rem; }
+      .home-track {
+        display: flex; align-items: center; gap: 14px;
+        width: 100%; padding-inline: 10vw;
+        overflow-x: auto; overflow-y: hidden;
+        scroll-snap-type: x mandatory; cursor: grab;
+      }
+      .home-slot {
+        flex-shrink: 0; scroll-snap-align: center;
+        display: flex; align-items: center; justify-content: center;
+        width: min(var(--maxw), calc(var(--active-h) * 1.5));
+        height: min(var(--active-h), calc(var(--maxw) / 1.5));
+      }
+      .home-card {
+        --card-h: min(var(--h), calc(var(--maxw) / 1.5));
+        display: block; overflow: hidden;
+        height: var(--card-h);
+        width: min(var(--maxw), calc(var(--card-h) * 1.5));
+      }
+      .home-card[data-active="true"] {
+        --card-h: min(var(--active-h), calc(var(--maxw) / 1.5));
+      }
+      .home-footer { margin-top: 3rem; }
+
+      @media (max-width: 749px) {
+        .home-carousel {
+          --h: 36vh; --maxw: 80vw;
+          height: calc(100vh - 4rem);
+          height: calc(100dvh - 4rem);
+          padding-top: 0;
+        }
+        .home-track {
+          flex: 1 1 0; min-height: 0;
+          flex-direction: column; align-items: stretch; gap: 14px;
+          padding-inline: 0; padding-block: 30dvh;
+          overflow-x: hidden; overflow-y: auto;
+          scroll-snap-type: y mandatory; cursor: auto;
+        }
+        .home-slot { width: 100%; height: auto; }
+        .home-card { width: 72vw; height: calc(72vw / 1.5); }
+        .home-card[data-active="true"] { width: 84vw; height: calc(84vw / 1.5); }
+        .home-arrow { display: none !important; }
+        .home-footer {
+          flex-shrink: 0; margin-top: 0;
+          padding-bottom: calc(env(safe-area-inset-bottom) + 1rem);
+        }
+      }
+    `}</style>
+  );
+
   // No featured photos: show only the gallery link.
   if (loaded && images.length === 0) {
     return (
-      <section className="home-carousel relative h-screen overflow-hidden bg-ink flex flex-col justify-center pt-16">
+      <section className="home-carousel relative overflow-hidden bg-ink flex flex-col justify-center">
+        {styles}
         {galleryLink}
       </section>
     );
   }
 
   return (
-    <section className="home-carousel relative h-screen overflow-hidden bg-ink flex flex-col justify-center pt-16">
+    <section className="home-carousel relative overflow-hidden bg-ink flex flex-col justify-center">
       <div
         ref={trackRef}
-        className="w-full overflow-x-auto scrollbar-hide snap-x snap-mandatory flex items-center gap-3 md:gap-[14px] px-[8vw] md:px-[10vw] cursor-grab"
+        className="home-track scrollbar-hide"
         onPointerDown={onTrackPointerDown}
         onClickCapture={onTrackClickCapture}
         onDragStart={(e) => e.preventDefault()}
@@ -240,11 +286,11 @@ const HomeCarousel: React.FC<HomeCarouselProps> = ({ count = 8, galleryHref = '/
               <div
                 key={img.key ?? img.url}
                 ref={(el) => { itemRefs.current[i] = el; }}
-                className="shrink-0 snap-center flex items-center justify-center"
-                style={slotStyle}
+                className="home-slot"
               >
                 <a
                   href={galleryHref}
+                  data-active={i === active}
                   onClick={(e) => {
                     e.preventDefault();
                     setActive(i);
@@ -252,19 +298,18 @@ const HomeCarousel: React.FC<HomeCarouselProps> = ({ count = 8, galleryHref = '/
                       originIdOf: (photo) => `home:${photo.key}`,
                       onClose: (index) => {
                         setActive(index);
-                        itemRefs.current[index]?.scrollIntoView({ behavior: 'instant', block: 'nearest', inline: 'center' });
+                        scrollToCard(itemRefs.current[index], 'instant');
                       },
                     });
                   }}
-                  className={`home-carousel-item block overflow-hidden bg-surface-2 transition-[height,width,opacity] duration-700 ${
+                  className={`home-card bg-surface-2 transition-[height,width,opacity] duration-700 ${
                     i === active ? 'opacity-100' : 'opacity-45'
                   }`}
-                  style={{
-                    ...cardStyle(i === active),
-                    ...(viewer.morphId === `home:${img.key}`
+                  style={
+                    viewer.morphId === `home:${img.key}`
                       ? { viewTransitionName: PHOTO_MORPH_NAME } as React.CSSProperties
-                      : {}),
-                  }}
+                      : undefined
+                  }
                 >
                   <img
                     src={img.url}
@@ -277,12 +322,8 @@ const HomeCarousel: React.FC<HomeCarouselProps> = ({ count = 8, galleryHref = '/
               </div>
             ))
           : Array.from({ length: count }, (_, i) => (
-              <div
-                key={i}
-                className="shrink-0 snap-center flex items-center justify-center"
-                style={slotStyle}
-              >
-                <div className="home-carousel-item bg-surface-2" style={cardStyle(false)} />
+              <div key={i} className="home-slot">
+                <div className="home-card bg-surface-2" data-active="false" />
               </div>
             ))}
       </div>
@@ -292,7 +333,7 @@ const HomeCarousel: React.FC<HomeCarouselProps> = ({ count = 8, galleryHref = '/
         onClick={goPrev}
         disabled={active <= 0}
         aria-label="Previous image"
-        className="absolute left-3 md:left-6 top-1/2 -translate-y-1/2 z-10 w-10 h-10 md:w-12 md:h-12 flex items-center justify-center text-paper/70 hover:text-paper bg-ink/30 hover:bg-ink/60 backdrop-blur-sm rounded-full transition-all disabled:opacity-20 disabled:cursor-not-allowed"
+        className="home-arrow absolute left-3 md:left-6 top-1/2 -translate-y-1/2 z-10 w-10 h-10 md:w-12 md:h-12 flex items-center justify-center text-paper/70 hover:text-paper bg-ink/30 hover:bg-ink/60 backdrop-blur-sm rounded-full transition-all disabled:opacity-20 disabled:cursor-not-allowed"
       >
         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 19l-7-7 7-7" />
@@ -304,7 +345,7 @@ const HomeCarousel: React.FC<HomeCarouselProps> = ({ count = 8, galleryHref = '/
         onClick={goNext}
         disabled={active >= images.length - 1}
         aria-label="Next image"
-        className="absolute right-3 md:right-6 top-1/2 -translate-y-1/2 z-10 w-10 h-10 md:w-12 md:h-12 flex items-center justify-center text-paper/70 hover:text-paper bg-ink/30 hover:bg-ink/60 backdrop-blur-sm rounded-full transition-all disabled:opacity-20 disabled:cursor-not-allowed"
+        className="home-arrow absolute right-3 md:right-6 top-1/2 -translate-y-1/2 z-10 w-10 h-10 md:w-12 md:h-12 flex items-center justify-center text-paper/70 hover:text-paper bg-ink/30 hover:bg-ink/60 backdrop-blur-sm rounded-full transition-all disabled:opacity-20 disabled:cursor-not-allowed"
       >
         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 5l7 7-7 7" />
@@ -313,12 +354,7 @@ const HomeCarousel: React.FC<HomeCarouselProps> = ({ count = 8, galleryHref = '/
 
       {galleryLink}
 
-      <style>{`
-        .home-carousel { --h: 46vh; --active-h: 70vh; --maxw: 70vw; }
-        @media (max-width: 749px) {
-          .home-carousel { --h: 36vh; --active-h: 70vh; --maxw: 80vw; }
-        }
-      `}</style>
+      {styles}
 
       {viewer.element}
     </section>
