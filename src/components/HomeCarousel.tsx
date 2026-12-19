@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { memo, useCallback, useState, useEffect, useRef } from 'react';
 import type { ApiResponseData, GalleryImage } from '@/lib/useGallery';
 import { PHOTO_MORPH_NAME } from './PhotoCard';
 import { usePhotoViewer } from './PhotoViewer';
@@ -9,7 +9,8 @@ interface HomeCarouselProps {
 }
 
 // Mobile (<750px) switches to a vertical list. Keep in sync with the CSS media query below.
-const isMobile = () => window.matchMedia('(max-width: 749px)').matches;
+const MOBILE_QUERY = '(max-width: 749px)';
+const isMobile = () => window.matchMedia(MOBILE_QUERY).matches;
 
 const centerOf = (el: HTMLElement, vertical: boolean) => {
   const r = el.getBoundingClientRect();
@@ -20,10 +21,50 @@ const scrollToCard = (el: HTMLElement | null | undefined, behavior: ScrollBehavi
   el?.scrollIntoView({ behavior, block: isMobile() ? 'center' : 'nearest', inline: 'center' });
 };
 
+interface SlideCardProps {
+  img: GalleryImage;
+  index: number;
+  isActive: boolean;
+  isMorphing: boolean;
+  galleryHref: string;
+  onOpen: (index: number) => void;
+  onRef: (el: HTMLDivElement | null, index: number) => void;
+}
+
+// Memoized so a change in the active card re-renders only the cards whose props changed.
+const SlideCard = memo(function SlideCard({
+  img, index, isActive, isMorphing, galleryHref, onOpen, onRef,
+}: SlideCardProps) {
+  return (
+    <div ref={(el) => onRef(el, index)} data-index={index} className="home-slot">
+      <a
+        href={galleryHref}
+        data-active={isActive}
+        onClick={(e) => {
+          e.preventDefault();
+          onOpen(index);
+        }}
+        className={`home-card bg-surface-2 ${isActive ? 'opacity-100' : 'opacity-45'}`}
+        style={isMorphing ? ({ viewTransitionName: PHOTO_MORPH_NAME } as React.CSSProperties) : undefined}
+      >
+        <img
+          src={img.url}
+          alt={img.title}
+          className="w-full h-full object-cover pointer-events-none"
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+        />
+      </a>
+    </div>
+  );
+});
+
 const HomeCarousel: React.FC<HomeCarouselProps> = ({ count = 8, galleryHref = '/gallery' }) => {
   const [images, setImages] = useState<GalleryImage[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [active, setActive] = useState(0);
+  const [vertical, setVertical] = useState(false);
   const activeRef = useRef(0);
   activeRef.current = active;
   const trackRef = useRef<HTMLDivElement>(null);
@@ -50,6 +91,15 @@ const HomeCarousel: React.FC<HomeCarouselProps> = ({ count = 8, galleryHref = '/
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  // Track the breakpoint so the observer below uses the right axis.
+  useEffect(() => {
+    const mql = window.matchMedia(MOBILE_QUERY);
+    const sync = () => setVertical(mql.matches);
+    sync();
+    mql.addEventListener('change', sync);
+    return () => mql.removeEventListener('change', sync);
   }, []);
 
   // Mouse drag (desktop only): free movement while held, then snap to the nearest card on release.
@@ -117,44 +167,36 @@ const HomeCarousel: React.FC<HomeCarouselProps> = ({ count = 8, galleryHref = '/
     dragRef.current.moved = false;
   };
 
+  // Center the first card once the photos are in the DOM.
+  useEffect(() => {
+    if (images.length === 0) return;
+    scrollToCard(itemRefs.current[0], 'instant');
+  }, [images]);
+
+  // Active card detection. A 1%-wide band at the track's center line is the root margin,
+  // so the browser reports which card crosses the middle. No per-frame layout reads.
   useEffect(() => {
     const track = trackRef.current;
     if (!track || images.length === 0) return;
 
-    // Center the first tile initially so the highlight matches the first image.
-    scrollToCard(itemRefs.current[0], 'instant');
-
-    let raf = 0;
-    const updateActive = () => {
-      const t = trackRef.current;
-      if (!t) return;
-      const vertical = isMobile();
-      const center = centerOf(t, vertical);
-      let best = 0;
-      let bestDist = Infinity;
-      itemRefs.current.forEach((el, i) => {
-        if (!el) return;
-        const d = Math.abs(centerOf(el, vertical) - center);
-        if (d < bestDist) {
-          bestDist = d;
-          best = i;
+    const band = vertical ? '-49.5% 0px -49.5% 0px' : '0px -49.5% 0px -49.5%';
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const idx = Number((entry.target as HTMLElement).dataset.index);
+          if (idx !== activeRef.current) {
+            activeRef.current = idx;
+            setActive(idx);
+          }
         }
-      });
-      setActive(best);
-    };
+      },
+      { root: track, rootMargin: band, threshold: 0 },
+    );
 
-    const onScroll = () => {
-      if (raf) cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(updateActive);
-    };
-
-    track.addEventListener('scroll', onScroll, { passive: true });
-    updateActive();
-    return () => {
-      track.removeEventListener('scroll', onScroll);
-      if (raf) cancelAnimationFrame(raf);
-    };
-  }, [images]);
+    itemRefs.current.forEach((el) => el && observer.observe(el));
+    return () => observer.disconnect();
+  }, [images, vertical]);
 
   // Vertical wheel moves one card per gesture (desktop only; mobile scrolls natively).
   // React's onWheel is passive, so a native listener is needed to call preventDefault.
@@ -198,6 +240,25 @@ const HomeCarousel: React.FC<HomeCarouselProps> = ({ count = 8, galleryHref = '/
     scrollToCard(itemRefs.current[active + 1], 'smooth');
   };
 
+  // Recreated each render, but read through a ref so SlideCard's props stay stable.
+  const openAt = (i: number) => {
+    setActive(i);
+    viewer.open(images, i, {
+      originIdOf: (photo) => `home:${photo.key}`,
+      onClose: (index) => {
+        activeRef.current = index;
+        setActive(index);
+        scrollToCard(itemRefs.current[index], 'instant');
+      },
+    });
+  };
+  const openRef = useRef(openAt);
+  openRef.current = openAt;
+  const handleOpen = useCallback((i: number) => openRef.current(i), []);
+  const setItemRef = useCallback((el: HTMLDivElement | null, i: number) => {
+    itemRefs.current[i] = el;
+  }, []);
+
   const galleryLink = (
     <div className="home-footer text-center min-h-[2em] px-6">
       <a
@@ -230,6 +291,7 @@ const HomeCarousel: React.FC<HomeCarouselProps> = ({ count = 8, galleryHref = '/
         display: block; overflow: hidden;
         height: var(--card-h);
         width: min(var(--maxw), calc(var(--card-h) * 1.5));
+        transition: height 700ms ease, width 700ms ease, opacity 700ms ease;
       }
       .home-card[data-active="true"] {
         --card-h: min(var(--active-h), calc(var(--maxw) / 1.5));
@@ -250,9 +312,9 @@ const HomeCarousel: React.FC<HomeCarouselProps> = ({ count = 8, galleryHref = '/
           overflow-x: hidden; overflow-y: auto;
           scroll-snap-type: y mandatory; cursor: auto;
         }
-        .home-slot { width: 100%; height: auto; }
-        .home-card { width: 72vw; height: calc(72vw / 1.5); }
-        .home-card[data-active="true"] { width: 84vw; height: calc(84vw / 1.5); }
+        .home-slot { width: 100%; height: auto; contain: layout paint; }
+        /* Fixed size on mobile: the active card only changes opacity, so scrolling never reflows. */
+        .home-card { width: 72vw; height: calc(72vw / 1.5); transition: opacity 300ms ease; }
         .home-arrow { display: none !important; }
         .home-footer {
           flex-shrink: 0; margin-top: 0;
@@ -283,43 +345,16 @@ const HomeCarousel: React.FC<HomeCarouselProps> = ({ count = 8, galleryHref = '/
       >
         {images.length
           ? images.map((img, i) => (
-              <div
+              <SlideCard
                 key={img.key ?? img.url}
-                ref={(el) => { itemRefs.current[i] = el; }}
-                className="home-slot"
-              >
-                <a
-                  href={galleryHref}
-                  data-active={i === active}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    setActive(i);
-                    viewer.open(images, i, {
-                      originIdOf: (photo) => `home:${photo.key}`,
-                      onClose: (index) => {
-                        setActive(index);
-                        scrollToCard(itemRefs.current[index], 'instant');
-                      },
-                    });
-                  }}
-                  className={`home-card bg-surface-2 transition-[height,width,opacity] duration-700 ${
-                    i === active ? 'opacity-100' : 'opacity-45'
-                  }`}
-                  style={
-                    viewer.morphId === `home:${img.key}`
-                      ? { viewTransitionName: PHOTO_MORPH_NAME } as React.CSSProperties
-                      : undefined
-                  }
-                >
-                  <img
-                    src={img.url}
-                    alt={img.title}
-                    className="w-full h-full object-cover pointer-events-none"
-                    loading="lazy"
-                    draggable={false}
-                  />
-                </a>
-              </div>
+                img={img}
+                index={i}
+                isActive={i === active}
+                isMorphing={viewer.morphId === `home:${img.key}`}
+                galleryHref={galleryHref}
+                onOpen={handleOpen}
+                onRef={setItemRef}
+              />
             ))
           : Array.from({ length: count }, (_, i) => (
               <div key={i} className="home-slot">
